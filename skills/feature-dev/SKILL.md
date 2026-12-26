@@ -91,10 +91,14 @@ Smart Checkpoint 1 criteria, Checkpoint 2b format, and checkpoint assembly.
 
 #### 3a. Implement (`fd-tdd`)
 - Ensure work runs on a dedicated feature branch off the base branch (do not
-  edit directly on `main`/`master` unless explicitly asked).
+  edit directly on `main`/`master` unless explicitly asked). Once on the branch
+  (after any Pre-Flight stash or commit is settled), record the starting commit
+  (`FEATURE_START=$(git rev-parse HEAD)`) in the checklist so `fd-ship` only
+  reorganizes this feature's commits.
 - Follow the **fd-tdd** skill to implement each approved Phase 2 unit in order
   via vertical Red -> Green -> Refactor cycles, creating a clean local WIP
-  commit (`wip: <unit>`) after each green unit so every unit is a restore point.
+  commit (`wip: <unit>`) after each green unit (unless the user opted out) so
+  every unit is a restore point.
 - Keep diffs strictly scoped to the approved design.
 
 #### 3b. Verify (`fd-verify`)

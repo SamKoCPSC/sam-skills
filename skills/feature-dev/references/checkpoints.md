@@ -81,7 +81,7 @@ verification, or Checkpoint 3 feedback exposes a flaw in the approved design.
 
 ### Exit Gate (Verify Before Presenting)
 - [ ] Implementation matches approved design (or every deviation was approved at Checkpoint 2b / explicitly explained).
-- [ ] Every TDD unit completed Red -> Green -> Refactor with a green WIP commit per unit (and any `Live-Verified` units proved in `fd-verify`).
+- [ ] Every TDD unit completed Red -> Green -> Refactor with a green WIP commit per unit (unless the user opted out of intermediate commits), and any `Live-Verified` units proved in `fd-verify`.
 - [ ] Every Verification Plan item executed and labeled `Proven`, `Failed`, or `Unverified`.
 - [ ] **fd-review** completed on the full diff; all `Must Fix` findings fixed, re-verified, and covered by a scoped re-review on the fix diff.
 - [ ] No unintended edits outside approved scope.

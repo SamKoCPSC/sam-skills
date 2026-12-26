@@ -30,10 +30,12 @@ restore points.
 4. **Refactor while green**: Clean up duplication, naming, or types while
    re-running tests to confirm observable behavior is unchanged.
 5. **Green WIP commit per unit**: After each unit is green and refactored on
-   your local feature branch, record a small checkpoint commit
-   (`wip: <unit>`) so every unit can be reviewed or reverted independently
-   (see **engineering-principles** skill #10). Skip only if the user asked not
-   to make intermediate commits.
+   your local feature branch, stage **only** the explicit paths touched by that
+   unit (`git add <paths>` — never `git add -A`, `git add .`, or `git commit
+   -a`, so pre-existing user changes are never swept in) and record a small
+   checkpoint commit (`wip: <unit>`) so every unit can be reviewed or reverted
+   independently (see **engineering-principles** skill #10). Skip only if the
+   user asked not to make intermediate commits.
 6. **Respect the Friction Rule**: Follow **engineering-principles** skill #9 —
    if writing clean behavioral tests forces excessive mocking or awkward
    signatures, stop and escalate a design revision instead of writing brittle
@@ -71,8 +73,9 @@ For each ordered unit (from the approved **fd-design** Test Plan, or framed in
    the targeted test command, and confirm green.
 4. **Refactor**: Simplify code and tests without changing behavior; re-run unit
    tests and closely related suites to catch regressions early.
-5. **WIP checkpoint**: Commit the verified unit (`wip: <unit>`) on the local
-   feature branch before moving to the next unit.
+5. **WIP checkpoint**: Stage only this unit's touched files (`git add <paths>`)
+   and commit (`wip: <unit>`) on the local feature branch before moving to the
+   next unit (unless the user opted out of intermediate commits).
 
 ### Standalone Bug-Fix Mode
 When invoked directly to fix a bug:
