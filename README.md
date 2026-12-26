@@ -4,61 +4,70 @@ Personal agentic skills and engineering workflows built as a native
 **Antigravity plugin** using portable, harness-agnostic `SKILL.md` files.
 
 Inspired by disciplined engineering skill frameworks like `pstack`, adapted for
-a **checkpoint-driven workflow** across general software and full-stack web
-applications: less code, sharper upfront design, proven real behavior, and
-clean, reviewable commits.
+a **checkpoint-driven, test-driven workflow** across general software and
+full-stack web applications: less code, sharper upfront design, proven real
+behavior, and clean, reviewable commits.
 
 ## Feature Development Workflow
 
-The core `feature-dev` skill drives non-trivial features through four explicit
-phases with hard human approval gates between every phase:
+The `feature-dev` skill drives non-trivial features through a lightweight
+**Pre-Flight** check followed by **four explicit phases** with human
+checkpoints and structured revision loops:
 
 ```text
-Request
+Request -> Pre-Flight (frame goal, check dirty git state, init checklist)
   │
   ▼
-Phase 1: Understand (investigate)   ── read-only trace, conventions, blast radius
+Phase 1: Understand (fd-investigate) ── read-only trace, test setup, blast radius
   │
-  ├─▶ [Checkpoint 1: Confirm mental model & open questions]
+  ├─▶ [Smart Checkpoint 1: pause if open questions or risky blast radius;
+  │                        otherwise fold brief into Checkpoint 2]
   ▼
-Phase 2: Design (design)            ── caller-first contract, 2 options, TDD test plan & verify plan
+Phase 2: Design (fd-design)          ── caller-first contract, 2 options, TDD & verify plans
   │
-  ├─▶ [Checkpoint 2: Approve design, test plan & change scope]
+  ├─▶ [Checkpoint 2: approve design, test plan & change scope]
   ▼
 Phase 3: Implement (TDD), Verify & Review
-  ├── 3a. Implement (tdd)           ── vertical Red -> Green -> Refactor units + Friction Rule
-  ├── 3b. Verify (verify)           ── real UI / API / DB / CLI proof
-  └── 3c. Self-Review (review)      ── skeptical 5-lens audit + visible triage
+  ├── 3a. Implement (fd-tdd)         ── Red -> Green -> Refactor + WIP commit per unit
+  ├── 3b. Verify (fd-verify)         ── real UI / API / DB / CLI proof
+  └── 3c. Self-Review (fd-review)    ── skeptical 5-lens audit + scoped re-review on fixes
+  │       ▲                           └─ Friction Rule / design flaw ─▶ [Checkpoint 2b delta]
+  │       └───────────────────────────── CP3 changes requested ─────────┘
   │
-  ├─▶ [Checkpoint 3: Approve diff, TDD summary, verification ledger & review findings]
+  ├─▶ [Checkpoint 3: approve diff, TDD summary, verification ledger & review findings]
   ▼
-Phase 4: Ship (ship)                ── hygiene sweep, atomic commits, PR with proof
+Phase 4: Ship (fd-ship)              ── hygiene sweep, clean atomic commits, PR with proof
 ```
 
-Every phase skill also works **standalone** when you only want one piece of the
-loop.
+Every `fd-*` stage skill also works **standalone** when explicitly requested.
+Stage skills carry the `fd-` prefix and narrowed trigger descriptions so they
+do not collide with built-in commands (such as `/review`) or accidentally
+bypass `feature-dev` gates on broad "implement feature X" prompts.
 
 ## Skills Included
 
 | Skill | Role | Purpose |
 | :---- | :--- | :------ |
-| [`feature-dev`](./skills/feature-dev/SKILL.md) | Orchestrator | End-to-end 4-phase checkpoint-driven feature development workflow and [checkpoint templates](./skills/feature-dev/references/checkpoints.md). |
-| [`engineering-principles`](./skills/engineering-principles/SKILL.md) | Principles | 12 actionable principles covering scope, architecture, verification, and delivery hygiene. |
-| [`investigate`](./skills/investigate/SKILL.md) | Phase 1 | Strictly read-only codebase trace, conventions lookup, and blast-radius mapping. |
-| [`design`](./skills/design/SKILL.md) | Phase 2 | Caller-first architecture, 2-option tradeoff comparison, edge cases, upfront TDD test plan, and verification plan. |
-| [`tdd`](./skills/tdd/SKILL.md) | Phase 3a | Vertical Red -> Green -> Refactor implementation with test-layer guidance and `Live-Verified` carve-outs for pure visual/CSS work. |
-| [`verify`](./skills/verify/SKILL.md) | Phase 3b | Real behavioral proof across touched surfaces, plus a [full-stack verification checklist](./skills/verify/references/fullstack-verification.md) (UI, API, DB, auth, jobs). |
-| [`review`](./skills/review/SKILL.md) | Phase 3c | Skeptical adversarial self-review (prefers fresh subagent context) with `Must Fix` / `Worth Considering` / `Dismissed` triage. |
-| [`ship`](./skills/ship/SKILL.md) | Phase 4 | Comment/diff hygiene sweep, atomic ordered commits, and evidence-backed PR handoff. |
+| [`feature-dev`](./skills/feature-dev/SKILL.md) | Orchestrator | End-to-end 4-phase checkpoint-driven TDD workflow, revision loops, and [checkpoint gates](./skills/feature-dev/references/checkpoints.md). |
+| [`engineering-principles`](./skills/engineering-principles/SKILL.md) | Principles | Single authoritative home for 12 actionable principles (including the Friction Rule). |
+| [`fd-investigate`](./skills/fd-investigate/SKILL.md) | Phase 1 | Strictly read-only codebase trace, conventions/test-setup lookup, and blast-radius mapping. |
+| [`fd-design`](./skills/fd-design/SKILL.md) | Phase 2 | Caller-first architecture, 2-option tradeoff comparison, edge cases, upfront TDD test plan, and verification plan. |
+| [`fd-tdd`](./skills/fd-tdd/SKILL.md) | Phase 3a | Vertical Red -> Green -> Refactor implementation with green WIP commits per unit and `Live-Verified` carve-outs for pure visual/CSS work. |
+| [`fd-verify`](./skills/fd-verify/SKILL.md) | Phase 3b | Real behavioral proof across touched surfaces, plus a [full-stack verification checklist](./skills/fd-verify/references/fullstack-verification.md) (UI, API, DB, auth, jobs). |
+| [`fd-review`](./skills/fd-review/SKILL.md) | Phase 3c | Skeptical adversarial self-review (prefers fresh subagent context), scoped re-review on fixes, and `Must Fix` / `Worth Considering` / `Dismissed` triage. |
+| [`fd-ship`](./skills/fd-ship/SKILL.md) | Phase 4 | Comment/diff hygiene sweep, consolidation of local WIP commits into atomic commits, and evidence-backed PR handoff. |
 
 ## Repository Layout
 
 ```text
 sam-skills/
+├── .github/
+│   └── workflows/
+│       └── validate.yml            # CI check running validate_skills.py
 ├── plugin.json                     # Native Antigravity plugin manifest
 ├── README.md
 ├── scripts/
-│   └── validate_skills.py          # Zero-dependency structural validator
+│   └── validate_skills.py          # Zero-dependency manifest, link & cross-ref validator
 └── skills/
     ├── feature-dev/
     │   ├── SKILL.md
@@ -66,19 +75,19 @@ sam-skills/
     │       └── checkpoints.md
     ├── engineering-principles/
     │   └── SKILL.md
-    ├── investigate/
+    ├── fd-investigate/
     │   └── SKILL.md
-    ├── design/
+    ├── fd-design/
     │   └── SKILL.md
-    ├── tdd/
+    ├── fd-tdd/
     │   └── SKILL.md
-    ├── verify/
+    ├── fd-verify/
     │   ├── SKILL.md
     │   └── references/
     │       └── fullstack-verification.md
-    ├── review/
+    ├── fd-review/
     │   └── SKILL.md
-    └── ship/
+    └── fd-ship/
         └── SKILL.md
 ```
 
@@ -139,23 +148,27 @@ done
 > export unchanged.
 
 **Single stage standalone:**
-> Use `investigate` to trace how session refresh and token revocation currently
-> work. Do not edit any files.
+> Use `fd-investigate` to trace how session refresh and token revocation
+> currently work. Do not edit any files.
 
-> Use `review` on my current branch against `main` and focus on auth blast
+> Use `fd-review` on my current branch against `main` and focus on auth blast
 > radius and unnecessary abstractions.
+
+> Use `fd-tdd` to reproduce and fix the duplicate webhook email bug with a
+> failing test first.
 
 **Steer with a principle directly:**
 > Apply **Subtract Before You Add** and **Boundary Discipline** to this handler
 > refactor.
 
-**Override checkpoints when you want a continuous run:**
-> Use `feature-dev` to add dark-mode persistence. Pause at Checkpoint 2 for my
-> design sign-off, then implement, verify, and review before pausing again.
+**Override checkpoints when you want fewer stops:**
+> Use `feature-dev` to add dark-mode persistence. Skip Checkpoint 1 and
+> Checkpoint 3 — pause only at Checkpoint 2 for my design approval, then ship
+> to a draft PR.
 
 ## Extending & Validating
 
-Run the validator after adding or editing any skill:
+Run the validator after adding or editing any skill (also enforced in CI):
 
 ```bash
 python3 scripts/validate_skills.py
@@ -165,10 +178,12 @@ When adding future workflow skills (such as `bug-fix`, `refactor`, or
 project-specific verification generators):
 1. Create `skills/<kebab-case-name>/SKILL.md` with clear `name` and
    `description` frontmatter stating *what* it does and *when* to activate it.
-2. Keep `SKILL.md` concise (~150 lines or fewer); offload long checklists and
+2. Keep each rule and output template in **one** authoritative skill or
+   reference file so copies never drift.
+3. Keep `SKILL.md` concise (~150 lines or fewer); offload long checklists and
    templates into `references/` inside that skill's own directory so each skill
    stays portable.
-3. Reuse `engineering-principles` rather than duplicating principles across
+4. Reuse `engineering-principles` rather than duplicating principles across
    skills.
-4. Run `python3 scripts/validate_skills.py` to check manifests, frontmatter, and
-   relative links.
+5. Run `python3 scripts/validate_skills.py` to check manifests, frontmatter,
+   relative links, and cross-skill references.

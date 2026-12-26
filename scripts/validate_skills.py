@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate sam-skills plugin manifest, skill frontmatter, and relative links."""
+"""Validate sam-skills plugin manifest, skill frontmatter, links, and cross-skill refs."""
 
 from __future__ import annotations
 
@@ -15,6 +15,8 @@ PLUGIN_MANIFEST = ROOT / "plugin.json"
 ALLOWED_PLUGIN_FIELDS = {"name", "author", "homepage", "repository", "disabled"}
 KEBAB_CASE_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 MD_LINK_RE = re.compile(r"\[[^\]]+\]\(([^)]+)\)")
+FD_REF_RE = re.compile(r"(?:\*\*|`)(fd-[a-z0-9-]+)(?:\*\*|`)")
+EXPLICIT_SKILL_REF_RE = re.compile(r"(?:\*\*|`)([a-z0-9]+(?:-[a-z0-9]+)*)(?:\*\*|`)\s+skill\b")
 MAX_RECOMMENDED_LINES = 200
 
 
@@ -96,6 +98,17 @@ def check_links(md_path: Path, boundary_dir: Path, errors: list[str]) -> None:
             )
 
 
+def check_cross_skill_refs(md_path: Path, valid_skills: set[str], errors: list[str]) -> int:
+    content = strip_fenced_code(md_path.read_text(encoding="utf-8"))
+    referenced: set[str] = set()
+    referenced.update(FD_REF_RE.findall(content))
+    referenced.update(EXPLICIT_SKILL_REF_RE.findall(content))
+    for ref in sorted(referenced):
+        if ref not in valid_skills:
+            errors.append(f"{md_path.relative_to(ROOT)}: unknown skill reference -> '{ref}'")
+    return len(referenced)
+
+
 def main() -> int:
     errors: list[str] = []
     warnings: list[str] = []
@@ -131,6 +144,7 @@ def main() -> int:
 
     seen_names: set[str] = set()
     summary_rows: list[str] = []
+    skill_md_files: list[Path] = []
 
     for skill_dir in skill_dirs:
         skill_md = skill_dir / "SKILL.md"
@@ -150,16 +164,18 @@ def main() -> int:
 
         if not name:
             errors.append(f"{skill_md.relative_to(ROOT)}: frontmatter missing 'name'")
-        elif name != skill_dir.name:
-            errors.append(
-                f"{skill_md.relative_to(ROOT)}: frontmatter name '{name}' does not match directory '{skill_dir.name}'"
-            )
-        elif not KEBAB_CASE_RE.match(name):
-            errors.append(f"{skill_md.relative_to(ROOT)}: skill name '{name}' must be lowercase kebab-case")
+        else:
+            if name != skill_dir.name:
+                errors.append(
+                    f"{skill_md.relative_to(ROOT)}: frontmatter name '{name}' does not match directory '{skill_dir.name}'"
+                )
+            if not KEBAB_CASE_RE.match(name):
+                errors.append(f"{skill_md.relative_to(ROOT)}: skill name '{name}' must be lowercase kebab-case")
 
         if name in seen_names:
             errors.append(f"Duplicate skill name: '{name}'")
-        seen_names.add(name)
+        elif name:
+            seen_names.add(name)
 
         if not description or len(description) < 20:
             errors.append(f"{skill_md.relative_to(ROOT)}: frontmatter 'description' is missing or too short")
@@ -171,12 +187,19 @@ def main() -> int:
 
         for md_file in skill_dir.rglob("*.md"):
             check_links(md_file, skill_dir, errors)
+            skill_md_files.append(md_file)
 
         refs = sorted(p.relative_to(skill_dir).as_posix() for p in skill_dir.rglob("*.md") if p != skill_md)
         ref_note = f", refs: {', '.join(refs)}" if refs else ""
         summary_rows.append(f"  - {name} ({line_count} lines{ref_note})")
 
-    print(f"Validated {len(skill_dirs)} skills in {ROOT.name}:")
+    total_cross_refs = 0
+    for md_file in skill_md_files:
+        total_cross_refs += check_cross_skill_refs(md_file, seen_names, errors)
+    if readme.exists():
+        total_cross_refs += check_cross_skill_refs(readme, seen_names, errors)
+
+    print(f"Validated {len(skill_dirs)} skills and {total_cross_refs} cross-skill references in {ROOT.name}:")
     for row in summary_rows:
         print(row)
 
