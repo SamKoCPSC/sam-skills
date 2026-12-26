@@ -1,122 +1,96 @@
 # Feature Development Checkpoints
 
-Use these exact templates and exit gates when pausing between phases in
-`feature-dev`. Keep every checkpoint concise, scannable, and backed by file
-paths, symbols, or command output — never vague prose.
+Each stage skill owns its own output format. This file defines **only** the
+orchestration exit gates, Smart Checkpoint 1 trigger criteria, checkpoint
+assembly order, and the Checkpoint 2b design-revision delta.
 
 ---
 
-## Checkpoint 1 — Understanding Gate (After Phase 1: Understand)
+## Checkpoint 1 — Smart Understanding Gate (After Phase 1: Understand)
 
-### Exit Gate (Verify Before Presenting)
+### Exit Gate (Verify Before Advancing or Pausing)
 - [ ] Zero files modified in the repository.
-- [ ] Relevant runtime paths, data shapes, and callers traced with exact file/symbol citations.
-- [ ] Local conventions and reusable primitives identified.
-- [ ] Blast radius mapped across all affected layers (UI, API, DB, shared types, background jobs, tests).
-- [ ] Unknowns and ambiguities separated from verified facts.
+- [ ] Live execution paths, state ownership, and callers traced with exact file/symbol citations.
+- [ ] Local conventions, test infrastructure, and reusable primitives identified.
+- [ ] Blast radius mapped across all affected layers.
+- [ ] Facts separated from inferences and open questions.
 
-### Presentation Format
+### Smart Trigger Rule
+- **Pause at Checkpoint 1** when **any** of the following holds:
+  - Open product or technical questions require a human decision before designing.
+  - Requirements conflict with existing system invariants or conventions.
+  - Investigation reveals unexpected or high-risk blast radius (e.g., auth, shared schema/migrations, breaking external contracts).
+  - The user explicitly asked to stop after Phase 1.
+- **Otherwise (clear, bounded, zero open questions)**: Do **not** pause — proceed straight to Phase 2 (`fd-design`) and include the Understanding Brief at the top of **Checkpoint 2**.
 
-```markdown
-## Checkpoint 1: Understanding Brief
-
-**Goal & Constraints**
-- Outcome: <1-2 sentences on what changes for the user/system>
-- Must preserve: <existing behaviors, contracts, or invariants>
-- Non-goals: <what is explicitly out of scope>
-
-**Current System Behavior**
-- Entry points & flow: <concise trace with file/symbol references>
-- Ownership & state: <where the authoritative data/state lives>
-- Conventions & reusable primitives: <patterns/helpers to follow instead of reinventing>
-
-**Blast Radius**
-- Touched surfaces: <UI / API / DB / CLI / shared types / tests>
-- Callers & dependents at risk: <specific files/modules>
-
-**Open Questions / Assumptions**
-- <numbered questions requiring user input, or "None — ready to design">
-
--> Reply to confirm or adjust before I move to **Phase 2: Design**.
-```
+### When Pausing
+Present the **fd-investigate** skill's Understanding Brief verbatim, then ask:
+> Reply to confirm or resolve the open questions before I move to **Phase 2: Design**.
 
 ---
 
-## Checkpoint 2 — Design Gate (After Phase 2: Design)
+## Checkpoint 2 — Design & Test Plan Gate (After Phase 2: Design)
 
 ### Exit Gate (Verify Before Presenting)
 - [ ] Zero production or test code written.
-- [ ] Design started from caller/user experience inward.
-- [ ] At least 2 concrete shapes compared with honest tradeoffs.
+- [ ] Design starts from caller/user experience inward.
+- [ ] At least two genuinely viable shapes compared with honest tradeoffs.
 - [ ] State ownership, data shapes, and boundary validation explicitly defined.
-- [ ] Edge cases and failure modes accounted for.
-- [ ] Implementation ordered into small, verifiable units paired with a TDD Test Plan (observable behaviors + test layer, with any `Live-Verified` carve-outs explicit).
-- [ ] Verification Plan specifies real end-to-end behavioral checks (not just build/lint).
+- [ ] Edge cases and failure modes mapped.
+- [ ] Ordered vertical units paired with a TDD Test Plan (including test layer and any `Live-Verified` carve-outs, or an explicit decision if the repo has no test runner).
+- [ ] Upfront live Verification Plan covers every touched surface (not just build/lint).
+
+### Assembly
+1. If Checkpoint 1 did not pause, present the **fd-investigate** Understanding Brief first (compactly).
+2. Present the **fd-design** Design Spec verbatim.
+3. Stop and ask:
+   > Reply to approve or adjust this design and test plan before I start **Phase 3: Implement (TDD), Verify & Review**.
+
+---
+
+## Checkpoint 2b — Design Revision Delta Gate (Triggered Mid-Phase 3)
+
+Use when the **Friction Rule** (see **engineering-principles** skill #9), live
+verification, or Checkpoint 3 feedback exposes a flaw in the approved design.
+
+### Exit Gate (Verify Before Presenting)
+- [ ] Implementation paused; no further speculative patches applied.
+- [ ] Concrete friction or failed assumption cited with file/test evidence.
+- [ ] Explicit disposition declared for every already-completed unit (`keep`, `update`, or `revert`).
 
 ### Presentation Format
 
 ```markdown
-## Checkpoint 2: Design Spec
+## Checkpoint 2b: Design Revision
 
-**Recommended Shape (Option A) vs. Alternative (Option B)**
-- **Option A (Recommended)**: <concise summary of caller contract, data shapes, and ownership>
-- **Option B (Rejected)**: <meaningfully different shape — e.g., thinner or more decoupled>
-- **Why A wins**: <concrete tradeoffs: diff size, reader load, invariants, extensibility>
-- **What we subtract/simplify first**: <dead code or wrappers removed, or "None">
+**Why the Approved Design Needs Revision**
+- <concrete friction, broken assumption, or verification finding with file/test citation>
 
-**Interfaces, Boundaries & File Plan**
-- Contracts / types / schema changes: <concise signatures or payload shapes>
-- Boundary validation: <what is validated where>
-- Files to create / modify / delete:
-  - `path/to/file` — <single-line responsibility>
+**Spec & Test Plan Delta** (changed sections only)
+- <updated contract, data shape, file plan, or test/verification units>
 
-**Edge Cases & Failure Modes**
-- <edge case> -> <expected behavior>
+**Impact on Completed Units**
+- `<unit / commit>` — `keep` | `update` | `revert` (<one-line reason>)
 
-**Ordered Implementation Units & Test Plan (TDD)**
-1. **<Unit 1>** (`unit` / `integration` / `component` / `e2e`) — test first: <observable happy + boundary/failure cases>
-2. **<Unit 2>** (`Live-Verified` if pure visual/CSS) — <reason deferred to live verify>
-
-**Verification Plan (Real End-to-End Proof)**
-- [ ] <surface: UI / API / DB / CLI / regression> — <exact live check & expected observed result>
-
--> Reply to approve or tweak this design and test plan before I start **Phase 3: Implement (TDD) & Verify**.
+-> Reply to approve this revision before I resume Phase 3.
 ```
 
 ---
 
-## Checkpoint 3 — Implementation, Verification & Review Gate (After Phase 3)
+## Checkpoint 3 — Ready to Ship Gate (After Phase 3: Implement, Verify & Review)
 
 ### Exit Gate (Verify Before Presenting)
-- [ ] Implementation matches approved Phase 2 design (or any deviation is explicitly explained).
-- [ ] Every TDD unit completed Red -> Green -> Refactor (failing behavioral test observed before implementation); any `Live-Verified` units proved in `verify`.
-- [ ] Every Verification Plan item executed and recorded as `Proven`, `Failed`, or `Unverified`.
-- [ ] Adversarial self-review (`review`) completed on the full diff.
-- [ ] All `Must Fix` review findings resolved and affected checks re-run.
+- [ ] Implementation matches approved design (or every deviation was approved at Checkpoint 2b / explicitly explained).
+- [ ] Every TDD unit completed Red -> Green -> Refactor with a green WIP commit per unit (and any `Live-Verified` units proved in `fd-verify`).
+- [ ] Every Verification Plan item executed and labeled `Proven`, `Failed`, or `Unverified`.
+- [ ] **fd-review** completed on the full diff; all `Must Fix` findings fixed, re-verified, and covered by a scoped re-review on the fix diff.
 - [ ] No unintended edits outside approved scope.
 
-### Presentation Format
+### Assembly
+Present the following four blocks in order, then stop and ask for approval before Phase 4 (`fd-ship`):
+1. **Change Summary**: concise bullets, `git diff --stat`, WIP commit list, and any design deviations (`None` if exact).
+2. **fd-tdd** TDD Execution Summary.
+3. **fd-verify** Verification Ledger.
+4. **fd-review** Self-Review Report (including scoped re-review outcome if `Must Fix` edits were made).
 
-```markdown
-## Checkpoint 3: Ready to Ship Review
-
-**What Changed**
-- <concise bullet list of changes + `git diff --stat` summary>
-- Design deviations: <"None" or exact reason for any change from Checkpoint 2>
-
-**TDD Execution Summary**
-- <Unit 1> (`unit`/`integration`/`e2e`): <test file> — Red observed (<failure>) -> Green (<command>)
-- <Unit N> (`Live-Verified`): verified live in ledger below
-
-**Verification Ledger**
-| Check | Surface | Method / Command | Status | Observed Evidence |
-| :---- | :------ | :--------------- | :----- | :---------------- |
-| ...   | UI/API/DB/Tests | ... | Proven / Failed / Unverified | <concrete output/result> |
-
-**Adversarial Self-Review Summary**
-- **Must Fix (Resolved)**: <list of real issues caught and fixed, or "None">
-- **Worth Considering (Your Call)**: <optional tradeoffs/improvements with file citations>
-- **Dismissed**: <count + one-line summary of filtered non-issues so nothing is hidden>
-
--> Reply to approve shipping (clean commits + PR / branch handoff), or request changes first.
-```
+> Reply to approve **Phase 4: Ship** (hygiene sweep, clean atomic commits, and PR/branch handoff), or request changes first.

@@ -60,9 +60,9 @@ whenever a principle applies, name the concrete decision it changed.
 - **Rule**: Drive non-visual logic with vertical test-first cycles (Red -> Green -> Refactor) and assert observable outcomes (UI state, HTTP status/body, persisted records, public return values, error contracts) rather than internal call counts, private helpers, or mocked internals.
 - **Decision test**: Did the test fail for the right behavioral reason before implementation, and would a clean internal refactor keep it green while a user-visible regression breaks it?
 
-### 9. Fix Root Causes and Respect Friction
-- **Trigger**: Debugging a failure, or noticing implementation fighting the design.
-- **Rule**: Trace failures to where the invariant first broke rather than slapping a guard onto a symptom. During implementation, if you start piling on type casts, unexpected optional fields, or awkward adapters to make the plan work, treat that friction as evidence the design shape is wrong — stop and redesign instead of hacking through it.
+### 9. Fix Root Causes and Respect Friction (Friction Rule)
+- **Trigger**: Debugging a failure, or noticing implementation or tests fighting the design.
+- **Rule**: Trace failures to where the invariant first broke rather than slapping a guard onto a symptom. During implementation or testing, if fitting code into the design forces repeated workarounds — type casts, unexpected optional fields, awkward adapters, leaking abstractions, excessive mocking, or peeking into private state — treat that friction as evidence the design shape is wrong. **Stop** and revise the design instead of hacking through it.
 - **Decision test**: Are you fixing the underlying invariant/shape, or patching around a mismatch?
 
 ## Execution & Delivery Hygiene

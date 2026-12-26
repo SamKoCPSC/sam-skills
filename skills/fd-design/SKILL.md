@@ -1,0 +1,115 @@
+---
+name: fd-design
+description: >-
+  Caller-first software architecture and technical design specification with
+  upfront TDD test plan and verification plan. Use when invoked by feature-dev
+  or when the user explicitly asks for a technical architecture design before
+  coding (do not trigger on visual/UI styling requests or general
+  "build/implement feature" prompts — route feature prompts to feature-dev).
+---
+
+# Design (`fd-design`)
+
+Settle data shapes, contracts, boundaries, test plan, and verification plan
+before writing any code. A sharp design keeps implementation small, obvious,
+testable, and difficult to misuse.
+
+## Hard Constraints
+
+- **Ground first**: Do not design from assumptions. If the touched codebase has
+  not been traced yet, run the **fd-investigate** skill first.
+- **Zero code edits**: Produce a spec, test plan, and verification plan — write
+  neither production nor test files during design.
+- **No strawman alternatives**: Compare at least two genuinely viable shapes so
+  tradeoffs are real, not theater.
+
+## Design Procedure
+
+### 1. Start From the Caller Inward
+Apply **engineering-principles** skill #4:
+- **Full-stack / UI**: Define user interaction flow, visible states (loading,
+  empty, error, optimistic/confirmed), and URL/navigation behavior first; then
+  API request/response/error contracts; then backend logic and schema.
+- **Backend / CLI / Library**: Define caller invocation, public input/output
+  types, and error shapes first; let internal modules follow.
+
+### 2. Model the Domain & Boundaries
+Apply **engineering-principles** skill #2, #3, #5, and #6:
+- **Single state ownership**: Name the authoritative owner for each piece of
+  state (DB, server session, URL, client store, derived value).
+- **Make invalid states unrepresentable**: Prefer discriminated unions, strict
+  types, enums, and schema constraints over loose booleans and optional fields.
+- **Boundary Discipline**: Specify exactly where untrusted inputs are validated
+  and parsed so internal logic stays pure.
+- **Subtract Before You Add**: Identify dead paths, one-caller wrappers, or
+  duplicated code in scope to delete or simplify first.
+
+### 3. Compare Concrete Shapes
+- Sketch **Option A** and **Option B** with meaningfully different data shapes,
+  ownership, or module boundaries.
+- Evaluate both on diff size / reader load, invariant strength, and blast
+  radius / reversibility. Recommend one clearly, and push back candidly if the
+  requirement itself has a cleaner framing.
+
+### 4. Map Edge Cases & Failure Modes
+Decide explicit behavior for every applicable case: missing/malformed/extreme
+inputs, auth/authorization and tenant boundaries, concurrency/retries/idempotency,
+partial failures, backwards compatibility with existing rows/clients, and
+failure UX.
+
+### 5. Sequence Verifiable Units & Test Plan (TDD)
+- Break implementation into small, ordered vertical units (typically 2–6 steps)
+  that each run cleanly through **fd-tdd** (`Red -> Green -> Refactor`).
+- Name exact files to create, modify, or delete with a one-line responsibility
+  each.
+- Pair every unit with its **Test Plan**:
+  - **Test layer**: `unit`, `integration`, `component`, `e2e`, or
+    `Live-Verified` (for pure visual layout, CSS styling, animations, or static
+    copy verified live in **fd-verify**).
+  - **Observable behaviors to test first**: concrete happy-path, boundary, and
+    failure assertions — never internal implementation details.
+- **If the repository has no test runner**: Decide explicitly here — either add
+  minimal test-runner setup as Unit 1, or mark units `Live-Verified` with clear
+  justification — never defer this silently to implementation.
+
+### 6. Write the Upfront Live Verification Plan
+- Complement automated TDD tests with concrete live end-to-end checks across
+  every touched surface (UI flow, live API calls, DB migration and read-back,
+  CLI run, regressions). Never write "tests pass" as the sole plan.
+
+### 7. Note Key Assumptions (Friction Triggers)
+- List the 1–3 core assumptions of the chosen design that, if violated during
+  implementation or testing, invoke the **Friction Rule** (see
+  **engineering-principles** skill #9).
+
+## Output Format (Design Spec)
+
+```markdown
+## Design Spec
+
+**Recommended Shape (Option A) vs. Alternative (Option B)**
+- **Option A (Recommended)**: <caller contract, data shapes, ownership>
+- **Option B (Rejected)**: <meaningfully different viable shape>
+- **Why A wins**: <concrete tradeoffs: diff size, reader load, invariants, reversibility>
+- **What we subtract/simplify first**: <dead code/wrappers removed, or "None">
+
+**Interfaces, Boundaries & File Plan**
+- Contracts / types / schema changes: <concise signatures or payload shapes>
+- Boundary validation: <what is validated where>
+- Test infrastructure decision: <existing runner used, minimal setup in Unit 1, or `Live-Verified`-only rationale>
+- Files to create / modify / delete:
+  - `path/to/file` — <single-line responsibility>
+
+**Edge Cases & Failure Modes**
+- <edge case> -> <expected behavior>
+
+**Ordered Implementation Units & Test Plan (TDD)**
+1. **<Unit 1>** (`unit` | `integration` | `component` | `e2e`) — test first: <observable happy + boundary/failure cases>
+2. **<Unit N>** (`Live-Verified`) — <reason deferred to live verification>
+
+**Verification Plan (Real End-to-End Proof)**
+- [ ] <surface: UI / API / DB / CLI / regression> — <exact live check & expected observed result>
+
+**Key Assumptions (Friction Triggers)**
+- <assumption that, if broken during implementation/testing, requires revising the design>
+```

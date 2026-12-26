@@ -1,0 +1,100 @@
+---
+name: fd-review
+description: >-
+  Skeptical, evidence-backed adversarial self-review and blast-radius audit of
+  a diff or branch. Use when invoked by feature-dev or when the user explicitly
+  asks to audit or interrogate a diff/branch before shipping (do not trigger on
+  general "build/implement feature" requests — route those to feature-dev).
+---
+
+# Review (`fd-review`)
+
+Interrogate the diff as a skeptical senior engineer trying to break it and
+shrink it. Surface real risks with concrete evidence, and keep filtered items
+visible so the user can trust the review.
+
+## Hard Constraints
+
+- **Read-only audit**: Inspect code, trace callers, and run non-destructive
+  repros or tests to prove bugs — never silently edit files during the review
+  pass. Report findings first.
+- **Beat confirmation bias**: When your harness supports subagents, delegate
+  the review to a **fresh read-only subagent** given only: (1) restated intent,
+  (2) approved design spec if any, and (3) the diff/base branch — never the
+  author's rationalizations. In a single context, cold-read the full diff
+  directly (`git diff <base>...HEAD` plus working tree) rather than relying on
+  memory.
+- **No fabricated nitpicks**: "No `Must Fix` findings" is a valid result. Do
+  not invent filler complaints to look thorough.
+
+## Review Procedure
+
+### 1. Frame the Scope & Mode
+- **Full review (default)**: Branch diff from merge-base with base branch plus
+  uncommitted/untracked files (or files/PR named by the user).
+- **Scoped re-review**: When auditing follow-up fixes applied after a prior
+  review's `Must Fix` findings, scope to the fix diff plus its direct callers
+  and tests to confirm the root cause is solved without new regressions.
+- State the intended behavior in 2–3 plain sentences before judging the code.
+
+### 2. Audit Five Mandatory Lenses
+
+#### Lens 1: Correctness & Edge Cases
+- Trace every changed path for logic bugs, unhandled nulls/empties, boundary
+  off-by-ones, race conditions, partial failures, broken error handling, and
+  missing auth/authorization checks.
+- Verify suspected runtime bugs against real code or a quick repro/test before
+  marking them `Must Fix`.
+
+#### Lens 2: Blast Radius & Regressions
+- Inspect callers, consumers, API clients, DB queries, migrations, and shared
+  types **outside** the diff that interact with modified symbols or schemas.
+- Check whether existing contracts, defaults, or stored DB rows could break
+  silently.
+
+#### Lens 3: Scope & Anti-Slop
+- Challenge every new file, abstraction, helper, parameter, and config flag
+  against **engineering-principles** skill #2 and #3: does it earn its place
+  right now, or can it be simplified or deleted?
+- Flag one-caller wrappers, duplicated state, dead code, and unrelated edits.
+
+#### Lens 4: Test Quality
+- Verify tests assert **observable behavior** rather than mocked internals.
+- Flag tautological tests, weakened assertions, or excessive mocking of the
+  unit under test that could stay green while real behavior is broken.
+- Check whether critical failure modes, boundary validation, and regressions
+  from the Test Plan are covered.
+
+#### Lens 5: Diff & Comment Hygiene
+- Flag debug logs, commented-out code, stray TODOs, redundant comments that
+  narrate *what* the code does, and unintended files.
+
+### 3. Triage Into Visible Buckets
+Every finding must cite `file:line`, explain concrete impact, and belong to
+exactly one bucket:
+
+- **Must Fix**: Proven or high-confidence bug, security/auth flaw, regression,
+  broken contract, missing required behavior, or clear scope/bloat violation.
+- **Worth Considering**: Real tradeoff, maintainability improvement, or
+  non-blocking edge case for human judgment.
+- **Dismissed**: Candidates examined and ruled out, with a one-line reason why.
+
+## Output Format (Self-Review Report)
+
+```markdown
+## Self-Review Report
+
+**Scope & Mode**: <full diff | scoped re-review> — <diff scope + 1-2 sentence intent>
+
+### Must Fix
+- `<file>:<line>` — **<title>**: <concrete impact + evidence/repro + suggested fix>
+(or "None.")
+
+### Worth Considering
+- `<file>:<line>` — **<title>**: <tradeoff + why it's optional>
+(or "None.")
+
+### Dismissed
+- <count> candidate(s) examined and ruled out:
+  - <candidate> — <one-line reason dismissed>
+```
