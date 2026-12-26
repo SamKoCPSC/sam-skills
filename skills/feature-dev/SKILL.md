@@ -59,9 +59,12 @@ full rule or decision test:
 Before Phase 1:
 - Restate the desired outcome, constraints, and non-goals in 2–4 plain
   sentences.
-- Inspect repository state (`git status`, current branch, base branch) without
-  modifying files. **If the working tree is dirty**, pause and ask the user
-  whether to stash, commit, or work on top of the existing changes.
+- Inspect repository state (`git status --porcelain`, current branch, base
+  branch) without modifying files. **If the working tree is dirty**, pause and
+  ask the user whether to stash, commit, or work on top of the existing
+  changes. If the user chooses **work on top**, record the exact pre-existing
+  dirty paths from `git status --porcelain` in the checklist as **off-limits**
+  (never edit, stage, review, or revert them).
 - Initialize the visible phase checklist:
   1. Phase 1: Understand (`fd-investigate`) -> Smart Checkpoint 1
   2. Phase 2: Design (`fd-design`) -> Checkpoint 2
@@ -92,22 +95,26 @@ Smart Checkpoint 1 criteria, Checkpoint 2b format, and checkpoint assembly.
 #### 3a. Implement (`fd-tdd`)
 - Ensure work runs on a dedicated feature branch off the base branch (do not
   edit directly on `main`/`master` unless explicitly asked). Once on the branch
-  (after any Pre-Flight stash or commit is settled), record the starting commit
-  (`FEATURE_START=$(git rev-parse HEAD)`) in the checklist so `fd-ship` only
-  reorganizes this feature's commits.
+  (after any Pre-Flight stash or commit is settled), run `git rev-parse HEAD`
+  and record the **literal commit hash** (`<feature-start-sha>`) in the
+  checklist — not a shell variable — so Phase 3b, 3c, and Phase 4 scope
+  strictly to `<feature-start-sha>..HEAD` and this feature's touched paths.
 - Follow the **fd-tdd** skill to implement each approved Phase 2 unit in order
   via vertical Red -> Green -> Refactor cycles, creating a clean local WIP
   commit (`wip: <unit>`) after each green unit (unless the user opted out) so
   every unit is a restore point.
-- Keep diffs strictly scoped to the approved design.
+- Keep diffs strictly scoped to the approved design and never touch Pre-Flight
+  off-limits files.
 
 #### 3b. Verify (`fd-verify`)
 - Follow the **fd-verify** skill to execute every check in the Phase 2
   Verification Plan against the real artifact (plus any `Live-Verified` units).
 
 #### 3c. Adversarial Self-Review (`fd-review`)
-- Follow the **fd-review** skill on the full diff (`<base>...HEAD` plus working
-  tree), preferring a fresh read-only subagent context.
+- Follow the **fd-review** skill on the scoped feature diff
+  (`<feature-start-sha>..HEAD` plus only the feature's touched paths, excluding
+  any Pre-Flight off-limits files), preferring a fresh read-only subagent
+  context.
 - If `Must Fix` findings appear, apply the fixes and run the **Review Fix
   Loop** below before presenting Checkpoint 3.
 

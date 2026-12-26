@@ -20,18 +20,21 @@ visible so the user can trust the review.
   pass. Report findings first.
 - **Beat confirmation bias**: When your harness supports subagents, delegate
   the review to a **fresh read-only subagent** given only: (1) restated intent,
-  (2) approved design spec if any, and (3) the diff/base branch — never the
-  author's rationalizations. In a single context, cold-read the full diff
-  directly (`git diff <base>...HEAD` plus working tree) rather than relying on
-  memory.
+  (2) approved design spec if any, and (3) the scoped diff (never the author's
+  rationalizations). In a single context, cold-read the scoped diff directly
+  rather than relying on memory.
 - **No fabricated nitpicks**: "No `Must Fix` findings" is a valid result. Do
   not invent filler complaints to look thorough.
 
 ## Review Procedure
 
 ### 1. Frame the Scope & Mode
-- **Full review (default)**: Branch diff from merge-base with base branch plus
-  uncommitted/untracked files (or files/PR named by the user).
+- **Full review (default)**: When a feature start commit (`<feature-start-sha>`)
+  is recorded, scope strictly to `<feature-start-sha>..HEAD` plus only the
+  feature's touched paths, excluding any off-limits pre-existing files so
+  unrelated user work is never flagged or modified. Fall back to merge-base
+  with the base branch plus uncommitted/untracked files (or files/PR named by
+  the user) only when invoked standalone without a recorded start commit.
 - **Scoped re-review**: When auditing follow-up fixes applied after a prior
   review's `Must Fix` findings, scope to the fix diff plus its direct callers
   and tests to confirm the root cause is solved without new regressions.

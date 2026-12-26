@@ -36,9 +36,11 @@ never sufficient proof (see **engineering-principles** skill #7).
 ### 1. Gather the Verification Plan
 - Use the Verification Plan approved in **fd-design** (plus any units marked
   `Live-Verified`).
-- If invoked standalone without a plan, derive concrete checks from the git
-  diff (`git diff <base>...HEAD` plus working tree) covering every changed
-  entry point, contract, data path, and caller.
+- When deriving or cross-checking checks from git history, scope strictly to
+  `<feature-start-sha>..HEAD` plus only the feature's touched paths — never
+  pull in pre-existing commits or off-limits user working-tree files. Fall back
+  to `git diff <base>...HEAD` plus working tree only when invoked standalone
+  without a recorded start commit or off-limits list.
 
 ### 2. Run Baseline Static & Automated Checks
 Run existing repository gates first so basic breakage fails fast:

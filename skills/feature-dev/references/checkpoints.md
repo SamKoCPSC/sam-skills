@@ -39,11 +39,13 @@ Present the **fd-investigate** skill's Understanding Brief verbatim, then ask:
 - [ ] Edge cases and failure modes mapped.
 - [ ] Ordered vertical units paired with a TDD Test Plan (including test layer and any `Live-Verified` carve-outs, or an explicit decision if the repo has no test runner).
 - [ ] Upfront live Verification Plan covers every touched surface (not just build/lint).
+- [ ] If Pre-Flight recorded off-limits dirty paths, checked the Design Spec's file plan for overlap — any overlapping paths are called out so the user can stash or commit before Phase 3.
 
 ### Assembly
 1. If Checkpoint 1 did not pause, present the **fd-investigate** Understanding Brief first (compactly).
 2. Present the **fd-design** Design Spec verbatim.
-3. Stop and ask:
+3. If any planned files overlap Pre-Flight off-limits dirty paths, list those overlapping files explicitly and ask the user to stash or commit them before Phase 3.
+4. Stop and ask:
    > Reply to approve or adjust this design and test plan before I start **Phase 3: Implement (TDD), Verify & Review**.
 
 ---
@@ -57,6 +59,7 @@ verification, or Checkpoint 3 feedback exposes a flaw in the approved design.
 - [ ] Implementation paused; no further speculative patches applied.
 - [ ] Concrete friction or failed assumption cited with file/test evidence.
 - [ ] Explicit disposition declared for every already-completed unit (`keep`, `update`, or `revert`).
+- [ ] Any newly added files in the revised plan checked against Pre-Flight off-limits dirty paths (overlap flagged for user to stash/commit before resuming).
 
 ### Presentation Format
 
@@ -83,12 +86,12 @@ verification, or Checkpoint 3 feedback exposes a flaw in the approved design.
 - [ ] Implementation matches approved design (or every deviation was approved at Checkpoint 2b / explicitly explained).
 - [ ] Every TDD unit completed Red -> Green -> Refactor with a green WIP commit per unit (unless the user opted out of intermediate commits), and any `Live-Verified` units proved in `fd-verify`.
 - [ ] Every Verification Plan item executed and labeled `Proven`, `Failed`, or `Unverified`.
-- [ ] **fd-review** completed on the full diff; all `Must Fix` findings fixed, re-verified, and covered by a scoped re-review on the fix diff.
-- [ ] No unintended edits outside approved scope.
+- [ ] **fd-review** completed on the scoped feature diff (`<feature-start-sha>..HEAD` plus feature paths); all `Must Fix` findings fixed, re-verified, and covered by a scoped re-review on the fix diff.
+- [ ] No unintended edits outside approved scope, and all Pre-Flight off-limits files remain untouched.
 
 ### Assembly
 Present the following four blocks in order, then stop and ask for approval before Phase 4 (`fd-ship`):
-1. **Change Summary**: concise bullets, `git diff --stat`, WIP commit list, and any design deviations (`None` if exact).
+1. **Change Summary**: concise bullets, `git diff --stat <feature-start-sha>..HEAD` (plus any unstaged feature paths, excluding off-limits files), WIP commit list, and any design deviations (`None` if exact).
 2. **fd-tdd** TDD Execution Summary.
 3. **fd-verify** Verification Ledger.
 4. **fd-review** Self-Review Report (including scoped re-review outcome if `Must Fix` edits were made).

@@ -26,31 +26,36 @@ high-signal Pull Request (or ready-to-push local branch).
 ## Shipping Procedure
 
 ### 1. Diff & Comment Hygiene Sweep
-Inspect `git status` and the full diff against the base branch:
+Inspect `git status` and the scoped feature diff — `<feature-start-sha>..HEAD`
+plus only the feature's touched paths (falling back to `<base>...HEAD` only
+when invoked standalone without a recorded start commit or off-limits list):
 - Remove debug logs (`console.log`, `print`, temporary timers), commented-out
-  code, unused imports, and stray scratch files.
+  code, unused imports, and stray scratch files introduced by this feature.
 - **Strip noisy comments**: Delete comments that narrate *what* the code does.
   Keep only concise comments explaining *why* a non-obvious invariant or
   external constraint exists; prefer enforcing constraints via types,
   assertions, or tests where practical.
-- Revert any accidental unrelated edits or formatting churn outside scope.
+- Revert only accidental edits *this feature* introduced outside approved scope
+  — **never** revert or modify pre-existing off-limits user files.
 
 ### 2. Reorganize Into Clean Atomic Commits
 - Check recent commit style (`git log -n 10 --oneline`) and match it (default
   to Conventional Commits: `feat:`, `fix:`, `refactor:`, `test:`, `chore:` with
   imperative subjects <= 72 chars).
 - **Consolidating local `wip:` commits**: If Phase 3 produced unpushed local
-  `wip:` unit commits, reorganize **only** `FEATURE_START..HEAD` by resetting
-  to the recorded `FEATURE_START` commit (or, when invoked standalone without
-  `FEATURE_START`, only to the parent of the earliest contiguous trailing local
-  `wip:` commit — never blindly to `merge-base`), then stage **only** the
-  feature's explicit file paths per atomic commit (`git add <paths>`, never
-  `-A`, `.`, or `commit -a`). Pre-existing user commits and unrelated
-  working-tree changes must remain untouched. Keep a single crisp commit for
-  small cohesive features, or split by logical unit (preparatory cleanup ->
-  core logic/schema -> UI -> tests/docs) where each commit compiles and makes
-  sense on its own. If the branch is already pushed and shared, keep existing
-  commits intact and add clean follow-up commits instead of rewriting history.
+  `wip:` unit commits, reorganize **only** `<feature-start-sha>..HEAD` with
+  `git reset --mixed <feature-start-sha>` (or, when invoked standalone without
+  a recorded start commit, `git reset --mixed` to the parent of the earliest
+  contiguous trailing local `wip:` commit — never blindly to `merge-base`).
+  Using `--mixed` keeps working-tree edits intact while unstaging them so you
+  can explicitly stage **only** the feature's file paths per atomic commit
+  (`git add <paths>`, never `-A`, `.`, or `commit -a`). Pre-existing user
+  commits and off-limits working-tree files must remain untouched. Keep a
+  single crisp commit for small cohesive features, or split by logical unit
+  (preparatory cleanup -> core logic/schema -> UI -> tests/docs) where each
+  commit compiles and makes sense on its own. If the branch is already pushed
+  and shared, keep existing commits intact and add clean follow-up commits
+  instead of rewriting history.
 - Add commit bodies only when non-obvious context or tradeoffs help future
   readers (`git blame`).
 
