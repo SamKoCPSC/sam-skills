@@ -19,10 +19,11 @@ visible so the user can trust the review.
   repros or tests to prove bugs — never silently edit files during the review
   pass. Report findings first.
 - **Beat confirmation bias**: When your harness supports subagents, delegate
-  the review to a **fresh read-only subagent** given only: (1) restated intent,
-  (2) approved design spec if any, and (3) the scoped diff (never the author's
-  rationalizations). In a single context, cold-read the scoped diff directly
-  rather than relying on memory.
+  the review to a **fresh read-only subagent** — separate from any
+  **fd-simplify** subagent so the simplifier's edits receive an independent
+  audit — given only: (1) restated intent, (2) approved design spec if any, and
+  (3) the scoped diff (never the author's rationalizations). In a single
+  context, cold-read the scoped diff directly rather than relying on memory.
 - **No fabricated nitpicks**: "No `Must Fix` findings" is a valid result. Do
   not invent filler complaints to look thorough.
 
@@ -69,8 +70,8 @@ visible so the user can trust the review.
   from the Test Plan are covered.
 
 #### Lens 5: Diff & Comment Hygiene
-- Flag debug logs, commented-out code, stray TODOs, redundant comments that
-  narrate *what* the code does, and unintended files.
+- Flag debug logs, commented-out code, unused imports, stray TODOs, unintended
+  files, and violations of **engineering-principles** skill #13.
 
 ### 3. Triage Into Visible Buckets
 Every finding must cite `file:line`, explain concrete impact, and belong to

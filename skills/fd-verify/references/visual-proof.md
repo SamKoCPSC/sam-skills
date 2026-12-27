@@ -62,9 +62,9 @@ had no prior UI.
 
 ## 4. Stale-Evidence & Tooling Fallbacks
 
-- **Re-capture after fixes**: Whenever a follow-up fix or **fd-ship** hygiene
-  tweak modifies rendered UI, re-capture the affected "After" visuals so the
-  final proof matches the final code (reusing the original "Before" baseline).
+- **Re-capture after fixes**: Whenever a follow-up fix modifies rendered UI,
+  re-capture the affected "After" visuals so the final proof matches the final
+  code (reusing the original "Before" baseline).
 - **Video recording unavailable**: Fall back to an ordered step-by-step
   screenshot sequence covering each interaction state.
 - **Browser or capture tooling unavailable**: Do not fabricate or silently skip

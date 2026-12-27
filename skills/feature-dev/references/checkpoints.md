@@ -85,7 +85,7 @@ verification, or Checkpoint 3 feedback exposes a flaw in the approved design.
 ### Exit Gate (Verify Before Presenting)
 - [ ] Implementation matches approved design (or every deviation was approved at Checkpoint 2b / explicitly explained).
 - [ ] Every TDD unit completed Red -> Green -> Refactor with a green WIP commit per unit (unless the user opted out of intermediate commits), and any `Live-Verified` units proved in `fd-verify`.
-- [ ] Whole-diff simplification & readability pass (**fd-simplify**) completed with tests green (or noted as unnecessary).
+- [ ] Whole-diff simplification, readability, and hygiene pass (**fd-simplify**, via a fresh subagent when supported) completed with tests green (or noted as unnecessary).
 - [ ] Every Verification Plan item executed and labeled `Proven`, `Failed`, or `Unverified`, with applicable visual proof (including before/after pairs when planned) captured against the final post-fix state.
 - [ ] **fd-review** completed on the scoped feature diff (`<feature-start-sha>..HEAD` plus feature paths); all `Must Fix` findings fixed, re-verified, and covered by a scoped re-review on the fix diff.
 - [ ] No unintended edits outside approved scope, and all Pre-Flight off-limits files remain untouched.
@@ -97,4 +97,4 @@ Present the following blocks in order, then stop and ask for approval before Pha
 3. **fd-verify** Verification Ledger (including presented/embedded visual proof and before/after pairs when applicable).
 4. **fd-review** Self-Review Report (including scoped re-review outcome if `Must Fix` edits were made).
 
-> Reply to approve **Phase 4: Ship** (hygiene sweep, clean atomic commits, and PR/branch handoff), or request changes first.
+> Reply to approve **Phase 4: Ship** (read-only hygiene gate, clean atomic commits, and PR/branch handoff), or request changes first.
