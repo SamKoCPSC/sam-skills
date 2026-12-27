@@ -100,8 +100,10 @@ Smart Checkpoint 1 criteria, Checkpoint 2b format, and checkpoint assembly, and
   feature's paths.
 - If the Phase 2 Verification Plan calls for **before/after** visual proof,
   capture the "Before" baseline now (untouched at `<feature-start-sha>`, before
-  edits or DB migrations) per the **fd-verify** skill's visual proof guide, and
-  keep the saved artifact paths to pass into 3c.
+  edits or DB migrations) per the **fd-verify** skill's visual proof guide,
+  record capture context (URL, viewport, data/auth state, steps) alongside the
+  saved paths for 3c, and stop any dev server started in 3a to avoid port
+  clashes.
 - Follow the **fd-tdd** skill for each approved unit (vertical Red -> Green ->
   Refactor + `wip: <unit>` commit unless opted out). Stay strictly within the
   approved design and never touch Pre-Flight off-limits files.

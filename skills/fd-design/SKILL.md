@@ -103,10 +103,10 @@ failure UX.
 ```markdown
 ## Design Spec
 
-**Recommended Shape (Option A) vs. Alternative (Option B)**
-- **Option A (Recommended)**: <caller contract, data shapes, ownership>
-- **Option B (Rejected)**: <meaningfully different viable shape>
-- **Why A wins**: <concrete tradeoffs: diff size, reader load, invariants, reversibility>
+**Recommended Shape vs. Alternative Shape**
+- **Recommended Shape** *(source: `main agent` | `independent subagent` | `converged` — omit source if single-agent)*: <caller contract, data shapes, ownership>
+- **Alternative Shape** *(source: `main agent` | `independent subagent` — omit if single-agent)*: <meaningfully different viable shape>
+- **Why Recommended wins**: <concrete tradeoffs: diff size, reader load, invariants, reversibility>
 - **What we subtract/simplify first**: <dead code/wrappers removed, or "None">
 
 **Interfaces, Boundaries & File Plan**

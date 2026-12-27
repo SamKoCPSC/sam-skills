@@ -12,17 +12,25 @@ a localized bug.
   [checkpoints.md](./checkpoints.md), showing only the changed spec/test-plan
   sections and whether each finished unit is `keep`, `update`, or `revert`.
 - Wait for user approval before resuming 3a.
+- **No silent dismissal**: If **fd-verify** reports a non-empty
+  `Suspected Design Flaws` entry, the main agent must **either** route here to
+  **Checkpoint 2b** **or** surface the verifier's exact flag verbatim at
+  **Checkpoint 3** with its rationale for treating it as a localized bug.
 
 ## 2. Verification Failure Loop
 **Trigger**: **fd-verify** (3c) reports one or more `Failed` checks caused by a
-localized bug (not a design flaw).
+localized bug (not a design flaw). Environment/tooling blockers are strictly
+`Unverified`, not `Failed`, and never enter this loop.
 - The main agent fixes the root cause via **fd-tdd** (failing regression test
   first when applicable; re-run **fd-simplify** via a fresh subagent only if
   the fix introduced multi-file complexity).
-- Dispatch a **fresh `fd-verify` subagent** in scoped re-verification mode
-  (re-running every previously failed check, affected regressions, and affected
-  "After" visual proof) until zero `Failed` checks remain before advancing to
-  3d.
+- Resume the **fd-verify** subagent (or dispatch a fresh one if resuming is
+  unsupported) in scoped re-verification mode — re-running every previously
+  failed check, affected regressions, and affected "After" visual proof —
+  before advancing to 3d.
+- **Loop cap**: After **two** re-verification rounds fail on the same check (or
+  it remains `Failed (Flaky)`), **stop and escalate to the user** with both
+  attempts' evidence instead of looping indefinitely.
 
 ## 3. Review Fix Loop
 **Trigger**: **fd-review** (3d) reports `Must Fix` findings.
@@ -30,8 +38,9 @@ localized bug (not a design flaw).
   appropriate).
 - Re-run **fd-simplify** (via a fresh subagent) only if the fix introduced
   multi-file complexity.
-- Dispatch a **fresh `fd-verify` subagent** in scoped re-verification mode
-  (including re-capturing affected "After" visual proof if rendered UI changed).
+- Resume the **fd-verify** subagent (or dispatch a fresh one) in scoped
+  re-verification mode (including re-capturing affected "After" visual proof if
+  rendered UI changed).
 - Run a **scoped `fd-review`** (on a separate fresh read-only subagent) on just
   the fix diff so the fix itself is independently audited before Checkpoint 3.
 
@@ -41,8 +50,8 @@ Route strictly by feedback type:
 - **Code or behavior adjustment**: **3a (`fd-tdd`) -> (3b `fd-simplify` if
   non-trivial) -> 3c (scoped `fd-verify`) -> scoped 3d (`fd-review`) ->
   Checkpoint 3**.
-- **Missing verification evidence only**: **3c (fresh `fd-verify` subagent) ->
-  Checkpoint 3**.
+- **Missing verification evidence only**: **3c (`fd-verify` verifier subagent)
+  -> Checkpoint 3**.
 
 ## 5. Read-Only Hygiene Gate Fails in `fd-ship`
 **Trigger**: **fd-ship** Step 1 detects debug logs, dead imports, commented-out

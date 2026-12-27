@@ -42,8 +42,12 @@ had no prior UI.
   Capture the "Before" screenshots while the main working tree is still
   untouched at `<feature-start-sha>`. This runs directly against the existing
   dev server, `.env`, `node_modules`, and un-migrated local database with zero
-  worktree overhead. (If pre-existing off-limits dirty files could visibly
-  affect the captured screen, note the caveat explicitly.)
+  worktree overhead. Record the exact capture context alongside the saved paths
+  (URL/route, viewport dimensions, data/auth state, interaction steps) so the
+  verifier reproduces matching "After" shots, and stop any dev server or
+  browser you started before returning so later verification does not hit port
+  clashes. (If pre-existing off-limits dirty files could visibly affect the
+  captured screen, note the caveat explicitly.)
 - **Reuse if already available**: If a valid "Before" screenshot already exists
   in an issue, PR, or design doc, reuse it.
 - **Standalone fallback (only when edits already exist with no prior baseline)**:
