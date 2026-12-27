@@ -20,10 +20,11 @@ visible so the user can trust the review.
   pass. Report findings first.
 - **Beat confirmation bias**: When your harness supports subagents, delegate
   the review to a **fresh read-only subagent** — separate from any
-  **fd-simplify** subagent so the simplifier's edits receive an independent
-  audit — given only: (1) restated intent, (2) approved design spec if any, and
-  (3) the scoped diff (never the author's rationalizations). In a single
-  context, cold-read the scoped diff directly rather than relying on memory.
+  **fd-simplify** or **fd-verify** subagent so both the code and the
+  simplifier's edits receive an independent audit — given only: (1) restated
+  intent, (2) approved design spec if any, and (3) the scoped diff (never the
+  author's rationalizations). In a single context, cold-read the scoped diff
+  directly rather than relying on memory.
 - **No fabricated nitpicks**: "No `Must Fix` findings" is a valid result. Do
   not invent filler complaints to look thorough.
 

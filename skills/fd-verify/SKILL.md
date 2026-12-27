@@ -3,17 +3,47 @@ name: fd-verify
 description: >-
   Prove that implemented software features actually work end to end against the
   real artifact across general and full-stack web surfaces (UI, API, DB, auth,
-  CLI, regressions), including visual proof (screenshots/video) when applicable.
-  Use when invoked by feature-dev or when the user explicitly asks to verify a
-  change or diff (do not trigger on general "build/implement feature" requests
-  — route those to feature-dev).
+  CLI, regressions), including visual proof (screenshots/video), run by a fresh
+  source-read-only verifier subagent when supported. Use when invoked by
+  feature-dev or when the user explicitly asks to verify a change or diff (do
+  not trigger on general "build/implement feature" requests — route those to
+  feature-dev).
 ---
 
 # Verify (`fd-verify`)
 
-Prove the change works on the real artifact before calling it done. Compiling,
-linting, typechecking, and passing mocked unit tests are necessary baselines —
-never sufficient proof (see **engineering-principles** skill #7).
+Independently prove the change works on the real artifact before calling it
+done. Compiling, linting, typechecking, and passing mocked unit tests are
+necessary baselines — never sufficient proof (see **engineering-principles**
+skill #7).
+
+## Fresh Verifier Subagent Execution (Required When Supported)
+
+An independent verifier prevents author blind spots and keeps bulky build,
+test, and browser logs out of the primary context (see
+**engineering-principles** skill #11):
+- **Delegate to a fresh verifier subagent** when your harness supports
+  subagents. Give it **command and browser execution access** (so it can run
+  tests, start local servers, call APIs/DBs, and capture screenshots/video),
+  while keeping it **strictly report-only on repository files** (never editing
+  tracked source or test files).
+- **Give the subagent only**:
+  1. Restated user-facing intent and expected observable behavior,
+  2. The approved Verification Plan (plus any `Live-Verified` units and visual
+     proof scope),
+  3. The scoped diff pointer (`<feature-start-sha>..HEAD` plus feature paths,
+     excluding off-limits files) so it knows what surfaces and regressions to
+     probe,
+  4. Any saved pre-edit "Before" baseline screenshot paths and the off-limits
+     file list,
+  5. Known test, build, dev-server, or DB/CLI commands (if discovered earlier).
+  Never pass the author's claims that it already passes or author
+  rationalizations.
+- **Keep it separate from `fd-simplify` and `fd-review`**: Run verification on
+  its own fresh subagent, distinct from both the simplifier and reviewer.
+- **Single-context fallback**: When subagents are unavailable, run the full
+  Verification Plan directly with the same report-only discipline before
+  applying any fixes.
 
 ## Core Rules
 
@@ -25,23 +55,34 @@ never sufficient proof (see **engineering-principles** skill #7).
 3. **Never fabricate or infer results**: Label every check strictly `Proven`,
    `Failed`, or `Unverified`. If an environment constraint blocks a check, mark
    it `Unverified` with the exact blocker — never downgrade it to a pass.
-4. **Fix root causes, not assertions**: If verification fails on a localized
-   bug, fix the root cause and re-run. If verification reveals the *design*
-   itself is flawed, stop and report the design flaw instead of hacking a
-   workaround (see **engineering-principles** skill #9).
-5. **Clean up only what you started**: Tear down dev servers, test processes,
-   or temporary fixtures you spawned without disturbing pre-existing user state.
+4. **Report-only on repository files**: Never edit repository source files,
+   test files, or assertions during verification — not even for a "quick fix" —
+   and leave `git status` unchanged when you return (keep any temporary repro
+   scripts, logs, traces, and captures outside the repository). Record every
+   failure honestly as `Failed` with exact commands, outputs, and symptoms
+   (explicitly flagging if evidence points to a *design* flaw rather than a
+   localized bug per **engineering-principles** skill #9) so the caller fixes
+   the root cause and dispatches a fresh re-verification run.
+5. **Tear down before returning**: Stop any dev servers, browser sessions, or
+   temporary fixtures you started *before returning the report* so follow-up
+   fix/verify runs never collide with stale processes or ports, without
+   disturbing pre-existing user state.
 
 ## Verification Procedure
 
-### 1. Gather the Verification Plan
-- Use the Verification Plan approved in **fd-design** (plus any units marked
-  `Live-Verified`).
-- When deriving or cross-checking checks from git history, scope strictly to
+### 1. Gather the Verification Plan & Mode
+- **Full verification (default)**: Use the Verification Plan approved in
+  **fd-design** (plus any units marked `Live-Verified`). When deriving or
+  cross-checking checks from git history, scope strictly to
   `<feature-start-sha>..HEAD` plus only the feature's touched paths — never
   pull in pre-existing commits or off-limits user working-tree files. Fall back
   to `git diff <base>...HEAD` plus working tree only when invoked standalone
   without a recorded start commit or off-limits list.
+- **Scoped re-verification**: When dispatched on a fresh verifier subagent
+  after fixes resolve prior `Failed` checks (or follow-up review edits), re-run
+  every previously failed check, affected regression checks, and affected
+  "After" visual captures (reusing the original "Before" baseline). Evidence
+  collected before the final edit is stale.
 
 ### 2. Run Baseline Static & Automated Checks
 Run existing repository gates first so basic breakage fails fast:
@@ -68,15 +109,12 @@ For general software surfaces:
 - **Regressions**: Exercise neighboring existing flows sharing the touched
   module, schema, or endpoint.
 
-### 4. Re-Verify After Fixes
-Evidence collected before the final edit is stale. Whenever a fix is applied,
-re-run the failing check, re-run affected regression checks, and re-capture any
-affected "After" visual proof after the last edit.
-
 ## Output Format (Verification Ledger)
 
 ```markdown
 ## Verification Ledger
+
+**Mode**: <full verification | scoped re-verification>
 
 | Check | Surface | Method / Command | Status | Observed Evidence |
 | :---- | :------ | :--------------- | :----- | :---------------- |
@@ -84,6 +122,7 @@ affected "After" visual proof after the last edit.
 | Reject invalid payload | API | `curl -X POST ...` | Proven | HTTP 400 with `{ error: "invalid_email" }`, no DB row created |
 | Production webhook | External | Live webhook delivery | Unverified | No test webhook secret configured in local env |
 
-**Visual Proof**: <labeled screenshots/recordings & before/after pairs with artifact paths (stored outside git), or `N/A (<reason>)` / `Unverified (<blocker>)`>
-Cleanup: <one-line note of processes/fixtures stopped or "None started">.
+**Visual Proof**: <labeled screenshots/recordings & before/after pairs with shared artifact paths outside git, or `N/A (<reason>)` / `Unverified (<blocker>)`>
+**Suspected Design Flaws**: <concrete evidence if a failure invalidates the design, or "None">
+Cleanup: <one-line note of processes/fixtures stopped before returning, or "None started">.
 ```

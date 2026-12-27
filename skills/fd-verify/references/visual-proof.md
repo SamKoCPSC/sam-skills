@@ -72,11 +72,13 @@ had no prior UI.
 
 ## 5. Storage, Git Hygiene & Presentation
 
-- **Store strictly outside the git tree**: Save all screenshots and recordings
-  in the harness's artifact directory (where media renders inline for the user)
-  or a temp directory outside the repository (e.g., `/tmp/<feature>-proof/`).
-  Never save or commit visual proof binaries into the repository unless the
-  repo explicitly tracks visual snapshots or docs assets.
+- **Store strictly outside the git tree (in a path readable after exit)**: Save
+  all screenshots and recordings in the harness's artifact directory (where
+  media renders inline for the user) or a shared temp directory outside the
+  repository (e.g., `/tmp/<feature>-proof/`) so captures persist after the
+  verifier subagent finishes. Never save or commit visual proof binaries into
+  the repository unless the repo explicitly tracks visual snapshots or docs
+  assets.
 - **Label every capture clearly**: Use descriptive captions (e.g.,
   `Before — Desktop`, `After — Desktop`, `After — Validation Error`,
   `Walkthrough — Create Flow`).
@@ -88,5 +90,6 @@ had no prior UI.
     Only embed image/video links that resolve to hosted/uploaded URLs — **never**
     leave broken local filesystem paths (`/tmp/...` or `file://...`) in PR
     markdown.
-- **Teardown**: Stop any dev server, browser process, or temporary worktree you
-  started without disturbing pre-existing user state.
+- **Teardown before returning**: Stop any dev server, browser process, or
+  temporary worktree you started before returning the ledger, without
+  disturbing pre-existing user state.

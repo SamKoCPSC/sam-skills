@@ -30,8 +30,9 @@ The agent that wrote the code is the worst at spotting its own over-engineering:
   4. The off-limits file list, test/typecheck/lint commands, and whether WIP
      commits are enabled.
   Never pass the author's rationale for why helpers, wrappers, or flags exist.
-- **Keep it separate from `fd-review`**: **fd-review** must run on a *different*
-  fresh subagent so the simplifier's edits receive an independent audit.
+- **Keep it separate from `fd-verify` and `fd-review`**: **fd-verify** and
+  **fd-review** must each run on their own *different* fresh subagent so the
+  simplifier's edits receive independent verification and audit.
 - **Single-context fallback**: When subagents are unavailable, cold-read the
   scoped diff directly (`git diff <feature-start-sha>..HEAD` plus unstaged
   feature paths) rather than relying on memory.

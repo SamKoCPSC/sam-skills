@@ -100,26 +100,29 @@ Smart Checkpoint 1 criteria, Checkpoint 2b format, and checkpoint assembly, and
   feature's paths.
 - If the Phase 2 Verification Plan calls for **before/after** visual proof,
   capture the "Before" baseline now (untouched at `<feature-start-sha>`, before
-  edits or DB migrations) per the **fd-verify** skill's visual proof guide.
+  edits or DB migrations) per the **fd-verify** skill's visual proof guide, and
+  keep the saved artifact paths to pass into 3c.
 - Follow the **fd-tdd** skill for each approved unit (vertical Red -> Green ->
   Refactor + `wip: <unit>` commit unless opted out). Stay strictly within the
   approved design and never touch Pre-Flight off-limits files.
 
 #### 3b. Simplify (`fd-simplify`)
 - Delegate **fd-simplify** to a **fresh subagent** when supported (separate
-  from `fd-review`), scoped to changed hunks plus symbols/files added by the
-  feature within `<feature-start-sha>..HEAD` (excluding off-limits files),
-  applying **engineering-principles** skill #13 and hygiene cleanup.
+  from `fd-verify` and `fd-review`), scoped to changed hunks plus symbols/files
+  added by the feature within `<feature-start-sha>..HEAD` (excluding off-limits
+  files), applying **engineering-principles** skill #13 and hygiene cleanup.
 
 #### 3c. Verify (`fd-verify`)
-- Follow the **fd-verify** skill on the Phase 2 Verification Plan (plus any
-  `Live-Verified` units) and capture applicable "After" visual proof during the
-  same browser pass.
+- Delegate **fd-verify** to a **fresh verifier subagent** when supported
+  (source-read-only, separate from `fd-simplify` and `fd-review`, with command
+  and browser execution) on the Phase 2 Verification Plan, `Live-Verified`
+  units, and any saved 3a "Before" paths. Route any `Failed` checks or design
+  flaws through [references/transitions.md](./references/transitions.md).
 
 #### 3d. Adversarial Self-Review (`fd-review`)
 - Delegate **fd-review** to a **fresh read-only subagent** (separate from
-  `fd-simplify`) on `<feature-start-sha>..HEAD` plus feature paths (excluding
-  off-limits files). Route any `Must Fix` findings through
+  `fd-simplify` and `fd-verify`) on `<feature-start-sha>..HEAD` plus feature
+  paths (excluding off-limits files). Route any `Must Fix` findings through
   [references/transitions.md](./references/transitions.md).
 - **STOP at Checkpoint 3** per
   [references/checkpoints.md](./references/checkpoints.md) before shipping.
