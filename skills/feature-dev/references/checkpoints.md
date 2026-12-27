@@ -46,7 +46,7 @@ Present the **fd-investigate** skill's Understanding Brief verbatim, then ask:
 2. Present the **fd-design** Design Spec verbatim.
 3. If any planned files overlap Pre-Flight off-limits dirty paths, list those overlapping files explicitly and ask the user to stash or commit them before Phase 3. After the user stashes or commits, re-run `git status --porcelain` and refresh the off-limits list.
 4. Stop and ask:
-   > Reply to approve or adjust this design and test plan before I start **Phase 3: Implement (TDD), Verify & Review**.
+   > Reply to approve or adjust this design and test plan before I start **Phase 3: Implement (TDD), Simplify, Verify & Review**.
 
 ---
 
@@ -80,18 +80,19 @@ verification, or Checkpoint 3 feedback exposes a flaw in the approved design.
 
 ---
 
-## Checkpoint 3 — Ready to Ship Gate (After Phase 3: Implement, Verify & Review)
+## Checkpoint 3 — Ready to Ship Gate (After Phase 3: Implement, Simplify, Verify & Review)
 
 ### Exit Gate (Verify Before Presenting)
 - [ ] Implementation matches approved design (or every deviation was approved at Checkpoint 2b / explicitly explained).
 - [ ] Every TDD unit completed Red -> Green -> Refactor with a green WIP commit per unit (unless the user opted out of intermediate commits), and any `Live-Verified` units proved in `fd-verify`.
+- [ ] Whole-diff simplification & readability pass (**fd-simplify**) completed with tests green (or noted as unnecessary).
 - [ ] Every Verification Plan item executed and labeled `Proven`, `Failed`, or `Unverified`, with applicable visual proof (including before/after pairs when planned) captured against the final post-fix state.
 - [ ] **fd-review** completed on the scoped feature diff (`<feature-start-sha>..HEAD` plus feature paths); all `Must Fix` findings fixed, re-verified, and covered by a scoped re-review on the fix diff.
 - [ ] No unintended edits outside approved scope, and all Pre-Flight off-limits files remain untouched.
 
 ### Assembly
-Present the following four blocks in order, then stop and ask for approval before Phase 4 (`fd-ship`):
-1. **Change Summary**: concise bullets, `git diff --stat <feature-start-sha>..HEAD` (plus any unstaged feature paths, excluding off-limits files), WIP commit list, and any design deviations (`None` if exact).
+Present the following blocks in order, then stop and ask for approval before Phase 4 (`fd-ship`):
+1. **Change Summary**: concise bullets, `git diff --stat <feature-start-sha>..HEAD` (plus any unstaged feature paths, excluding off-limits files), WIP commit list, concise **fd-simplify** note (or "No simplification needed"), and any design deviations (`None` if exact).
 2. **fd-tdd** TDD Execution Summary.
 3. **fd-verify** Verification Ledger (including presented/embedded visual proof and before/after pairs when applicable).
 4. **fd-review** Self-Review Report (including scoped re-review outcome if `Must Fix` edits were made).

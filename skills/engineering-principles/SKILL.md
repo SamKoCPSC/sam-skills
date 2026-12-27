@@ -22,9 +22,9 @@ whenever a principle applies, name the concrete decision it changed.
 - **Decision test**: Can you cite the exact files, callers, and invariants your change must preserve?
 
 ### 2. Smallest Complete Change
-- **Trigger**: Scoping a feature, creating abstractions, or reviewing a diff.
-- **Rule**: Ship the smallest diff that fully satisfies the requirement. Do not add helpers, configuration flags, indirection layers, or extension points for hypothetical second use cases. Wait for real repetition before abstracting.
-- **Decision test**: Could any new file, wrapper, class, or parameter be deleted right now without losing required behavior?
+- **Trigger**: Scoping a feature, creating abstractions, simplifying code, or reviewing a diff.
+- **Rule**: Ship the smallest diff that fully satisfies the requirement while staying highly readable. Do not add helpers, configuration flags, indirection layers, or extension points for hypothetical second use cases. Wait for real repetition before abstracting, and convey intent through clear structure and naming rather than implementation-explaining comments.
+- **Decision test**: Could any new file, wrapper, class, parameter, or narrating comment be deleted right now while leaving the code clearer and behavior intact?
 
 ### 3. Subtract Before You Add
 - **Trigger**: Adding behavior to an area with dead paths, redundant wrappers, or duplicated logic.

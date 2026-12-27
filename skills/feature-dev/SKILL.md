@@ -68,7 +68,7 @@ Before Phase 1:
 - Initialize the visible phase checklist:
   1. Phase 1: Understand (`fd-investigate`) -> Smart Checkpoint 1
   2. Phase 2: Design (`fd-design`) -> Checkpoint 2
-  3. Phase 3: Implement (`fd-tdd`), Verify (`fd-verify`), Review (`fd-review`) -> Checkpoint 3
+  3. Phase 3: Implement (`fd-tdd`), Simplify (`fd-simplify`), Verify (`fd-verify`), Review (`fd-review`) -> Checkpoint 3
   4. Phase 4: Ship (`fd-ship`)
 
 ## The Four Phases
@@ -90,14 +90,14 @@ Smart Checkpoint 1 criteria, Checkpoint 2b format, and checkpoint assembly.
   [references/checkpoints.md](./references/checkpoints.md). Do not write any
   test or production code until the user approves the design and test plan.
 
-### Phase 3: Implement (TDD), Verify & Self-Review
+### Phase 3: Implement (TDD), Simplify, Verify & Self-Review
 
 #### 3a. Implement (`fd-tdd`)
 - Ensure work runs on a dedicated feature branch off the base branch (do not
   edit directly on `main`/`master` unless explicitly asked). Once on the branch
   (after any Pre-Flight stash or commit is settled), run `git rev-parse HEAD`
   and record the **literal commit hash** (`<feature-start-sha>`) in the
-  checklist — not a shell variable — so Phase 3b, 3c, and Phase 4 scope
+  checklist — not a shell variable — so Phase 3b, 3c, 3d, and Phase 4 scope
   strictly to `<feature-start-sha>..HEAD` and this feature's touched paths.
 - If the approved Phase 2 Verification Plan calls for **before/after** visual
   proof, capture the "Before" baseline screenshot(s) now — while the tree is
@@ -110,13 +110,20 @@ Smart Checkpoint 1 criteria, Checkpoint 2b format, and checkpoint assembly.
 - Keep diffs strictly scoped to the approved design and never touch Pre-Flight
   off-limits files.
 
-#### 3b. Verify (`fd-verify`)
+#### 3b. Simplify (`fd-simplify`)
+- Follow the **fd-simplify** skill on the scoped feature diff
+  (`<feature-start-sha>..HEAD` plus feature paths, excluding Pre-Flight
+  off-limits files) to minimize diff size, improve readability through clean
+  structure and naming, and strip implementation-explaining comments without
+  changing behavior. Skip edits if the diff is already minimal and clear.
+
+#### 3c. Verify (`fd-verify`)
 - Follow the **fd-verify** skill to execute every check in the Phase 2
   Verification Plan against the real artifact (plus any `Live-Verified` units)
   and capture applicable "After" visual proof (screenshots or video, paired
   with any 3a "Before" baseline) during the same browser pass.
 
-#### 3c. Adversarial Self-Review (`fd-review`)
+#### 3d. Adversarial Self-Review (`fd-review`)
 - Follow the **fd-review** skill on the scoped feature diff
   (`<feature-start-sha>..HEAD` plus only the feature's touched paths, excluding
   any Pre-Flight off-limits files), preferring a fresh read-only subagent
@@ -145,18 +152,20 @@ Feature work is rarely strictly linear. Follow these exact backtrack paths:
   changed spec/test-plan sections and whether each finished unit is kept,
   updated, or reverted. Wait for approval before resuming 3a.
 - **Review Fix Loop** (`fd-review` reports `Must Fix` findings): fix each root
-  cause (adding a failing regression test via **fd-tdd** when appropriate),
+  cause (adding a failing regression test via **fd-tdd** when appropriate;
+  re-run **fd-simplify** only if the fix introduced multi-file complexity),
   re-run affected **fd-verify** checks (including re-capturing affected "After"
   visual proof if rendered UI changed), and run a **scoped `fd-review`** on
   just the fix diff so the fix itself is reviewed before Checkpoint 3.
 - **User requests changes at Checkpoint 3**:
   - Design, contract, or scope change -> **Checkpoint 2b** -> Phase 3.
-  - Code or behavior adjustment -> **3a (`fd-tdd`) -> 3b (`fd-verify`) ->
-    scoped 3c (`fd-review`) -> Checkpoint 3**.
-  - Missing verification evidence only -> **3b (`fd-verify`) -> Checkpoint 3**.
+  - Code or behavior adjustment -> **3a (`fd-tdd`) -> (3b `fd-simplify` if
+    non-trivial) -> 3c (`fd-verify`) -> scoped 3d (`fd-review`) -> Checkpoint
+    3**.
+  - Missing verification evidence only -> **3c (`fd-verify`) -> Checkpoint 3**.
 - **Hygiene edit in `fd-ship` changes rendered code and re-capture exposes a
   visual defect**: stop before pushing or opening the PR and route back through
-  **3a (`fd-tdd`) -> 3b (`fd-verify`) -> scoped 3c (`fd-review`) -> Checkpoint
+  **3a (`fd-tdd`) -> 3c (`fd-verify`) -> scoped 3d (`fd-review`) -> Checkpoint
   3**, then re-run **fd-ship** once approved.
 
 ## Mode Overrides
@@ -164,7 +173,7 @@ Feature work is rarely strictly linear. Follow these exact backtrack paths:
 - **Explicit user override**: Honor explicit checkpoint overrides (e.g., "skip
   Checkpoint 3 and stop only for design approval at Checkpoint 2") while still
   running every underlying discipline (`fd-investigate` -> `fd-design` ->
-  `fd-tdd` -> `fd-verify` -> `fd-review`).
+  `fd-tdd` -> `fd-simplify` -> `fd-verify` -> `fd-review`).
 - **Always pause for irreversible actions**: Never force-push shared branches,
   delete production/user data, run destructive migrations on live databases, or
   deploy without explicit confirmation, even under an autonomy override.
