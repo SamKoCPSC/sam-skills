@@ -1,0 +1,108 @@
+---
+name: fd-simplify
+description: >-
+  Behavior-preserving whole-diff simplification, readability, and hygiene
+  cleanup pass run by a fresh subagent (when supported). Keeps diffs minimal
+  within changed hunks and newly added symbols, cleans up debug/comment/dead
+  code leftovers, and preserves tests. Use when invoked by feature-dev or when
+  the user explicitly asks to simplify or clean up a diff, branch, or files
+  without changing behavior (do not trigger on general "build/implement
+  feature" requests — route those to feature-dev).
+---
+
+# Simplify (`fd-simplify`)
+
+Review the combined feature diff with truly fresh eyes to make it as minimal,
+readable, and clean as possible without changing observable behavior.
+
+## Fresh Subagent Execution (Required When Supported)
+
+The agent that wrote the code is the worst at spotting its own over-engineering:
+- **Delegate to a fresh subagent** when your harness supports subagents. The
+  subagent applies edits, re-runs checks, makes the `wip: simplify` commit, and
+  returns the **Simplification Summary** to the caller.
+- **Give the subagent only**:
+  1. Restated intent,
+  2. Approved design spec (if any),
+  3. Scoped diff (`<feature-start-sha>..HEAD` plus unstaged feature paths:
+     changed hunks plus symbols/files added by the feature, excluding
+     off-limits files),
+  4. The off-limits file list, test/typecheck/lint commands, and whether WIP
+     commits are enabled.
+  Never pass the author's rationale for why helpers, wrappers, or flags exist.
+- **Keep it separate from `fd-review`**: **fd-review** must run on a *different*
+  fresh subagent so the simplifier's edits receive an independent audit.
+- **Single-context fallback**: When subagents are unavailable, cold-read the
+  scoped diff directly (`git diff <feature-start-sha>..HEAD` plus unstaged
+  feature paths) rather than relying on memory.
+
+## Hard Constraints
+
+1. **Follow Principle #13**: Apply **engineering-principles** skill #13
+   (*Minimal Diff, Clear Code* — smaller diff first, clearer code when it does
+   not grow the diff, short comment only as fallback) and #2/#3.
+2. **Changed hunks & newly added symbols only**: Scope strictly to the **changed
+   hunks plus symbols/files added by the feature** within
+   `<feature-start-sha>..HEAD` (plus unstaged feature paths), excluding any
+   pre-existing off-limits files. Pre-existing code adjacent to the diff stays
+   off-limits even inside a touched file. Fall back to `<base>...HEAD` or
+   explicitly named files only when invoked standalone.
+3. **Strictly behavior-preserving**: Change zero public contracts, observable
+   behaviors, or error semantics. When inlining an unnecessary wrapper, updating
+   test imports or call targets is allowed **only** while behavioral assertions
+   stay identical; never weaken or alter assertions. If an edit breaks an
+   assertion, revert it.
+4. **Clarity over cleverness**: Never compress clear multi-line logic into
+   dense one-liners or extract speculative helpers.
+5. **"No simplification needed" is a valid result**: If the diff is already
+   minimal, readable, and clean, make zero edits and move on.
+
+## Simplification & Hygiene Procedure
+
+### 1. Inspect the Scoped Diff
+- Read the complete scoped diff as a single whole rather than unit by unit.
+- Confirm the relevant test suite (and typecheck/lint if available) passes
+  before editing. When invoked standalone on code with **no** automated tests,
+  warn the user before making structural edits or keep changes strictly local
+  and mark `Behavior Preservation: Unverified (no automated tests)`.
+
+### 2. Apply High-Signal Simplifications & Hygiene Cleanup
+Within changed hunks and newly added symbols only:
+- **Flatten deep nesting**: Replace nested conditionals with guard clauses and
+  early returns.
+- **Collapse unnecessary indirection**: Inline one-caller wrappers, redundant
+  pass-through helpers, or speculative flags/parameters introduced mid-build.
+- **Remove cross-unit duplication & glue**: Consolidate genuine repetition or
+  temporary glue that accumulated across sequential implementation units.
+- **Shrink mutable state & clarify new names**: Narrow variable scope, prefer
+  direct data flow over mutation, and sharpen ambiguous names on newly added
+  symbols.
+- **Delete redundant checks & dead paths**: Remove unused branches or defensive
+  re-validation already enforced at system boundaries (see
+  **engineering-principles** skill #6).
+- **Clean up hygiene leftovers**: Remove debug logs (`console.log`, `print`,
+  temporary timers), commented-out code, unused imports, stray scratch files,
+  accidental out-of-scope edits introduced by the feature, and redundant
+  comments per **engineering-principles** skill #13.
+
+### 3. Verify & WIP Commit
+- If edits were made:
+  - Re-run the relevant automated test suite (plus typecheck/lint) and confirm
+    everything passes cleanly (revert any edit that breaks an assertion).
+  - Check `git diff --stat <feature-start-sha>..HEAD` (plus unstaged feature
+    paths, excluding off-limits files) to confirm the pass simplified rather
+    than bloated the diff.
+  - Stage **only** the explicit paths touched by simplification
+    (`git add <paths>` — never `-A`, `.`, or `commit -a`) and commit
+    `wip: simplify` on the local feature branch (unless the user opted out of
+    intermediate commits or you are on a standalone non-WIP branch).
+
+## Output Format (Simplification Summary)
+
+```markdown
+## Simplification Summary
+- `<file>` — <what was simplified/cleaned up and why it improves clarity or shrinks the diff>
+- Net diff impact: <e.g., "-18 lines across 2 files">
+- Verification: `<test/check command>` -> Passed (or `Unverified (<reason>)`)
+- Commit: `<sha> wip: simplify` (or `None — no edits needed` / `opt-out`)
+```

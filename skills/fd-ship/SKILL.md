@@ -1,22 +1,26 @@
 ---
 name: fd-ship
 description: >-
-  Prepare verified feature work for delivery: sweep diff and comment hygiene,
-  reorganize local WIP commits into clean atomic commits, re-run fast sanity
-  checks, package verified visual proof, and push or open an evidence-backed
-  Pull Request. Use when invoked by feature-dev or when the user explicitly
-  asks to clean up commits and ship a branch (do not trigger on general
-  "build/implement feature" requests — route those to feature-dev).
+  Prepare verified, approved feature work for delivery without editing source
+  code: run a read-only hygiene gate, reorganize local WIP commits into clean
+  atomic commits, package verified visual proof, and push or open an
+  evidence-backed Pull Request. Use when invoked by feature-dev or when the
+  user explicitly asks to clean up commits and ship a branch (do not trigger on
+  general "build/implement feature" requests — route those to feature-dev).
 ---
 
 # Ship (`fd-ship`)
 
-Turn a verified feature branch into clean, reviewable atomic commits, packaged
-visual proof (when applicable), and a high-signal Pull Request (or ready-to-push
-local branch).
+Turn a verified, approved feature branch into clean atomic commits, packaged
+visual proof (when applicable), and a high-signal Pull Request (or
+ready-to-push local branch) without modifying source code post-approval.
 
 ## Safety Rails
 
+- **Strictly read-only for source code**: Never edit source files inside
+  `fd-ship`. Code cleanup belongs in **fd-simplify** before verification and
+  review; if leftovers appear here, stop and report them instead of applying
+  unreviewed post-approval edits.
 - **Never force-push** a shared or protected branch, rewrite already-pushed
   shared remote history, or merge/deploy without explicit user confirmation.
 - **Never commit directly to `main`/`master`** unless explicitly requested.
@@ -26,25 +30,24 @@ local branch).
 
 ## Shipping Procedure
 
-### 1. Diff & Comment Hygiene Sweep
+### 1. Read-Only Hygiene Gate
 Inspect `git status` and the scoped feature diff — `<feature-start-sha>..HEAD`
 plus only the feature's touched paths (falling back to `<base>...HEAD` only
-when invoked standalone without a recorded start commit or off-limits list):
-- Remove debug logs (`console.log`, `print`, temporary timers), commented-out
-  code, unused imports, and stray scratch files introduced by this feature.
-- **Strip noisy comments**: Delete comments that narrate *what* the code does.
-  Keep only concise comments explaining *why* a non-obvious invariant or
-  external constraint exists; prefer enforcing constraints via types,
-  assertions, or tests where practical.
-- Revert only accidental edits *this feature* introduced outside approved scope
-  — **never** revert or modify pre-existing off-limits user files.
+when invoked standalone without a recorded start commit or off-limits list) —
+never inspecting or touching Pre-Flight off-limits files:
+- Check for leftover debug logs, commented-out code, unused imports, stray
+  scratch files, accidental out-of-scope edits introduced by the feature, or
+  comment violations per **engineering-principles** skill #13.
+- **If any leftovers are found**: **stop before reorganizing commits, pushing,
+  or opening the PR**, and report the exact `file:line` findings so they are
+  cleaned up and re-verified before shipping.
 
 ### 2. Reorganize Into Clean Atomic Commits
 - Check recent commit style (`git log -n 10 --oneline`) and match it (default
   to Conventional Commits: `feat:`, `fix:`, `refactor:`, `test:`, `chore:` with
   imperative subjects <= 72 chars).
-- **Consolidating local `wip:` commits**: If Phase 3 produced unpushed local
-  `wip:` unit commits, reorganize **only** `<feature-start-sha>..HEAD` with
+- **Consolidating local `wip:` commits**: Record the pre-reorganization
+  `HEAD` hash, then reorganize **only** `<feature-start-sha>..HEAD` with
   `git reset --mixed <feature-start-sha>` (or, when invoked standalone without
   a recorded start commit, `git reset --mixed` to the parent of the earliest
   contiguous trailing local `wip:` commit — never blindly to `merge-base`).
@@ -54,32 +57,27 @@ when invoked standalone without a recorded start commit or off-limits list):
   commits and off-limits working-tree files must remain untouched. Keep a
   single crisp commit for small cohesive features, or split by logical unit
   (preparatory cleanup -> core logic/schema -> UI -> tests/docs) where each
-  commit compiles and makes sense on its own. If the branch is already pushed
-  and shared, keep existing commits intact and add clean follow-up commits
-  instead of rewriting history.
+  commit makes sense on its own (run a quick build/typecheck on intermediate
+  commits when cheap; otherwise treat intermediate compilability as
+  best-effort).
+- Confirm `git diff <pre-reorg-sha>..HEAD` is empty so the final committed tree
+  is byte-for-byte identical to the verified, approved tree.
+- If the branch is already pushed and shared, keep existing commits intact and
+  add clean follow-up commits instead of rewriting history.
 - Add commit bodies only when non-obvious context or tradeoffs help future
   readers (`git blame`).
 
-### 3. Final Sanity Check
-- If Step 1 edited executable code or Step 2 reorganized commits, re-run the
-  fast automated check suite (typecheck, lint, tests) on the final committed
-  tree to prove it is green.
-
-### 4. Package Visual Proof (Reuse From `fd-verify`)
+### 3. Package Visual Proof (Reuse From `fd-verify`)
 - Reuse the screenshots or video recordings (and before/after pairs) already
-  captured during **fd-verify** — do **not** re-run the browser when Step 1
-  made no rendered-code changes.
-- Re-capture (following the **fd-verify** skill's visual proof guide, including
-  its standalone temporary-worktree fallback for "Before" baselines) **only**
-  if:
-  - Step 1 hygiene edits modified rendered UI/code, or
-  - `fd-ship` was invoked standalone on a user-facing change with no earlier
-    captures.
-- **Stop before pushing** if a re-capture reveals a visual defect so it can be
-  fixed and re-verified first.
+  captured during **fd-verify** — do **not** re-run the browser.
+- Capture visual proof (following the **fd-verify** skill's visual proof guide,
+  including its standalone temporary-worktree fallback for "Before" baselines)
+  **only** if `fd-ship` was invoked standalone on a user-facing change with no
+  earlier captures. Stop before pushing if a standalone capture reveals a
+  visual defect.
 - If visual proof does not apply, record `Visual Proof: N/A (<reason>)`.
 
-### 5. Sync, Push & Open PR (or Local Handoff)
+### 4. Sync, Push & Open PR (or Local Handoff)
 - Check whether the branch is behind the base branch and note if a rebase is
   needed (ask before rebasing already-pushed shared branches).
 - If opening a Pull Request (and remote/CLI access is available):

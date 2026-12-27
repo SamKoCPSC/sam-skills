@@ -81,3 +81,8 @@ whenever a principle applies, name the concrete decision it changed.
 - **Trigger**: Evaluating a proposed requirement, design tradeoff, or verification result.
 - **Rule**: Push back directly when an approach has flaws, hidden blast radius, or needless complexity. Distinguish verified facts from inferences and guesses. Never claim a check passed without running it, and never silently skip a planned step.
 - **Decision test**: Did you report real tradeoffs, gaps, and unverified areas honestly?
+
+### 13. Minimal Diff, Clear Code
+- **Trigger**: Writing new code, simplifying a diff, or deciding whether to add or remove a comment.
+- **Rule**: When diff size and readability trade off, follow this exact order: (1) **smaller diff first** — never reshape or rename untouched pre-existing code just for aesthetics; (2) **clearer code when it does not grow the diff** — on changed hunks and newly added symbols, prefer flat control flow, clear names, and minimal scope over comments; (3) **short comment as fallback** — strip comments that narrate obvious mechanics, and add a brief explanatory comment only for non-obvious invariants or when keeping the diff small leaves behavior unclear.
+- **Decision test**: Did you keep the diff minimal, clarify code where free, and reserve comments strictly for non-obvious gaps or invariants?

@@ -53,6 +53,7 @@ full rule or decision test:
 | Splitting edits and git commits | 10. **Sequence Into Verifiable Units** |
 | Scanning large areas or reviewing diffs | 11. **Guard the Context Window** |
 | Evaluating tradeoffs or reporting status | 12. **Candor Over Sycophancy** |
+| Balancing diff size, readability, and comments | 13. **Minimal Diff, Clear Code** |
 
 ## Pre-Flight
 
@@ -68,103 +69,73 @@ Before Phase 1:
 - Initialize the visible phase checklist:
   1. Phase 1: Understand (`fd-investigate`) -> Smart Checkpoint 1
   2. Phase 2: Design (`fd-design`) -> Checkpoint 2
-  3. Phase 3: Implement (`fd-tdd`), Verify (`fd-verify`), Review (`fd-review`) -> Checkpoint 3
+  3. Phase 3: Implement (`fd-tdd`), Simplify (`fd-simplify`), Verify (`fd-verify`), Review (`fd-review`) -> Checkpoint 3
   4. Phase 4: Ship (`fd-ship`)
 
 ## The Four Phases
 
 Read [references/checkpoints.md](./references/checkpoints.md) for exit gates,
-Smart Checkpoint 1 criteria, Checkpoint 2b format, and checkpoint assembly.
+Smart Checkpoint 1 criteria, Checkpoint 2b format, and checkpoint assembly, and
+[references/transitions.md](./references/transitions.md) for backtrack paths.
 
 ### Phase 1: Understand
 - Follow the **fd-investigate** skill (strictly read-only).
 - Apply **Smart Checkpoint 1** per
-  [references/checkpoints.md](./references/checkpoints.md): pause if there are
-  open questions, requirement conflicts, or unexpected/high-risk blast radius;
-  otherwise proceed straight to Phase 2 and carry the Understanding Brief into
-  Checkpoint 2.
+  [references/checkpoints.md](./references/checkpoints.md).
 
 ### Phase 2: Design
 - Follow the **fd-design** skill (still zero production or test code edits).
 - **STOP at Checkpoint 2** per
-  [references/checkpoints.md](./references/checkpoints.md). Do not write any
-  test or production code until the user approves the design and test plan.
+  [references/checkpoints.md](./references/checkpoints.md) before writing any
+  test or production code.
 
-### Phase 3: Implement (TDD), Verify & Self-Review
+### Phase 3: Implement (TDD), Simplify, Verify & Self-Review
 
 #### 3a. Implement (`fd-tdd`)
-- Ensure work runs on a dedicated feature branch off the base branch (do not
-  edit directly on `main`/`master` unless explicitly asked). Once on the branch
-  (after any Pre-Flight stash or commit is settled), run `git rev-parse HEAD`
-  and record the **literal commit hash** (`<feature-start-sha>`) in the
-  checklist — not a shell variable — so Phase 3b, 3c, and Phase 4 scope
-  strictly to `<feature-start-sha>..HEAD` and this feature's touched paths.
-- If the approved Phase 2 Verification Plan calls for **before/after** visual
-  proof, capture the "Before" baseline screenshot(s) now — while the tree is
-  still untouched at `<feature-start-sha>` (before edits or DB migrations) —
-  following the **fd-verify** skill's visual proof guide.
-- Follow the **fd-tdd** skill to implement each approved Phase 2 unit in order
-  via vertical Red -> Green -> Refactor cycles, creating a clean local WIP
-  commit (`wip: <unit>`) after each green unit (unless the user opted out) so
-  every unit is a restore point.
-- Keep diffs strictly scoped to the approved design and never touch Pre-Flight
-  off-limits files.
+- Work on a dedicated feature branch off the base branch (never directly on
+  `main`/`master` unless asked). Once on the branch (after any Pre-Flight stash
+  or commit is settled), run `git rev-parse HEAD` and record the **literal
+  commit hash** (`<feature-start-sha>`) in the checklist — not a shell variable
+  — so 3b–3d and Phase 4 scope strictly to `<feature-start-sha>..HEAD` and this
+  feature's paths.
+- If the Phase 2 Verification Plan calls for **before/after** visual proof,
+  capture the "Before" baseline now (untouched at `<feature-start-sha>`, before
+  edits or DB migrations) per the **fd-verify** skill's visual proof guide.
+- Follow the **fd-tdd** skill for each approved unit (vertical Red -> Green ->
+  Refactor + `wip: <unit>` commit unless opted out). Stay strictly within the
+  approved design and never touch Pre-Flight off-limits files.
 
-#### 3b. Verify (`fd-verify`)
-- Follow the **fd-verify** skill to execute every check in the Phase 2
-  Verification Plan against the real artifact (plus any `Live-Verified` units)
-  and capture applicable "After" visual proof (screenshots or video, paired
-  with any 3a "Before" baseline) during the same browser pass.
+#### 3b. Simplify (`fd-simplify`)
+- Delegate **fd-simplify** to a **fresh subagent** when supported (separate
+  from `fd-review`), scoped to changed hunks plus symbols/files added by the
+  feature within `<feature-start-sha>..HEAD` (excluding off-limits files),
+  applying **engineering-principles** skill #13 and hygiene cleanup.
 
-#### 3c. Adversarial Self-Review (`fd-review`)
-- Follow the **fd-review** skill on the scoped feature diff
-  (`<feature-start-sha>..HEAD` plus only the feature's touched paths, excluding
-  any Pre-Flight off-limits files), preferring a fresh read-only subagent
-  context.
-- If `Must Fix` findings appear, apply the fixes and run the **Review Fix
-  Loop** below before presenting Checkpoint 3.
+#### 3c. Verify (`fd-verify`)
+- Follow the **fd-verify** skill on the Phase 2 Verification Plan (plus any
+  `Live-Verified` units) and capture applicable "After" visual proof during the
+  same browser pass.
 
+#### 3d. Adversarial Self-Review (`fd-review`)
+- Delegate **fd-review** to a **fresh read-only subagent** (separate from
+  `fd-simplify`) on `<feature-start-sha>..HEAD` plus feature paths (excluding
+  off-limits files). Route any `Must Fix` findings through
+  [references/transitions.md](./references/transitions.md).
 - **STOP at Checkpoint 3** per
-  [references/checkpoints.md](./references/checkpoints.md). Do not rewrite
-  history, push, or open a PR until the user approves.
+  [references/checkpoints.md](./references/checkpoints.md) before shipping.
 
 ### Phase 4: Ship
-- Follow the **fd-ship** skill to sweep comment/diff hygiene, reorganize local
-  WIP commits into clean atomic commits, verify the final tree if code changed,
-  reuse the Phase 3 visual proof captures (re-capturing only if hygiene edits
-  modified rendered code), and push/open a PR (or hand off the local branch).
-
-## Transitions & Loops
-
-Feature work is rarely strictly linear. Follow these exact backtrack paths:
-
-- **Design flaw mid-Phase 3** (Friction Rule fires in 3a, or `fd-verify` proves
-  the *design* is wrong rather than a localized bug): stop implementing and
-  present **Checkpoint 2b (Design Revision)** per
-  [references/checkpoints.md](./references/checkpoints.md) showing only the
-  changed spec/test-plan sections and whether each finished unit is kept,
-  updated, or reverted. Wait for approval before resuming 3a.
-- **Review Fix Loop** (`fd-review` reports `Must Fix` findings): fix each root
-  cause (adding a failing regression test via **fd-tdd** when appropriate),
-  re-run affected **fd-verify** checks (including re-capturing affected "After"
-  visual proof if rendered UI changed), and run a **scoped `fd-review`** on
-  just the fix diff so the fix itself is reviewed before Checkpoint 3.
-- **User requests changes at Checkpoint 3**:
-  - Design, contract, or scope change -> **Checkpoint 2b** -> Phase 3.
-  - Code or behavior adjustment -> **3a (`fd-tdd`) -> 3b (`fd-verify`) ->
-    scoped 3c (`fd-review`) -> Checkpoint 3**.
-  - Missing verification evidence only -> **3b (`fd-verify`) -> Checkpoint 3**.
-- **Hygiene edit in `fd-ship` changes rendered code and re-capture exposes a
-  visual defect**: stop before pushing or opening the PR and route back through
-  **3a (`fd-tdd`) -> 3b (`fd-verify`) -> scoped 3c (`fd-review`) -> Checkpoint
-  3**, then re-run **fd-ship** once approved.
+- Follow the **fd-ship** skill (strictly **read-only for source code**): run
+  the hygiene gate, consolidate local WIP commits, package Phase 3 visual
+  proof, and push/open a PR (or hand off locally). On hygiene leftovers, stop
+  and route back per [references/transitions.md](./references/transitions.md).
 
 ## Mode Overrides
 
 - **Explicit user override**: Honor explicit checkpoint overrides (e.g., "skip
   Checkpoint 3 and stop only for design approval at Checkpoint 2") while still
   running every underlying discipline (`fd-investigate` -> `fd-design` ->
-  `fd-tdd` -> `fd-verify` -> `fd-review`).
+  `fd-tdd` -> `fd-simplify` -> `fd-verify` -> `fd-review`).
 - **Always pause for irreversible actions**: Never force-push shared branches,
   delete production/user data, run destructive migrations on live databases, or
   deploy without explicit confirmation, even under an autonomy override.
