@@ -76,9 +76,9 @@ failure UX.
 - Complement automated TDD tests with concrete live end-to-end checks across
   every touched surface (UI flow, live API calls, DB migration and read-back,
   CLI run, regressions). Never write "tests pass" as the sole plan.
-- Specify whether final visual proof applies during **fd-ship** (`screenshots`,
-  `video`, `before/after`, or `N/A`) and list which key flows/states should be
-  captured.
+- Specify whether visual proof applies in **fd-verify** (`screenshots`,
+  `video`, `before/after` with a pre-edit baseline, or `N/A`) and list which
+  key flows/states should be captured.
 
 ### 7. Note Key Assumptions (Friction Triggers)
 - List the 1–3 core assumptions of the chosen design that, if violated during
@@ -112,7 +112,7 @@ failure UX.
 
 **Verification Plan (Real End-to-End Proof)**
 - [ ] <surface: UI / API / DB / CLI / regression> — <exact live check & expected observed result>
-- Visual proof in `fd-ship`: <`screenshots` / `video` / `before/after` + key states/flows to capture, or `N/A (<reason>)`>
+- Visual proof (`fd-verify`): <`screenshots` / `video` / `before/after` (pre-edit baseline) + key states/flows to capture, or `N/A (<reason>)`>
 
 **Key Assumptions (Friction Triggers)**
 - <assumption that, if broken during implementation/testing, requires revising the design>

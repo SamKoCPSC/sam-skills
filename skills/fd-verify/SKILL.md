@@ -3,9 +3,10 @@ name: fd-verify
 description: >-
   Prove that implemented software features actually work end to end against the
   real artifact across general and full-stack web surfaces (UI, API, DB, auth,
-  CLI, regressions). Use when invoked by feature-dev or when the user
-  explicitly asks to verify a change or diff (do not trigger on general
-  "build/implement feature" requests — route those to feature-dev).
+  CLI, regressions), including visual proof (screenshots/video) when applicable.
+  Use when invoked by feature-dev or when the user explicitly asks to verify a
+  change or diff (do not trigger on general "build/implement feature" requests
+  — route those to feature-dev).
 ---
 
 # Verify (`fd-verify`)
@@ -51,7 +52,10 @@ Run existing repository gates first so basic breakage fails fast:
 ### 3. Verify Real End-to-End Behavior by Surface
 For full-stack web apps (UI, APIs, DB/migrations, auth, background jobs),
 consult [references/fullstack-verification.md](./references/fullstack-verification.md)
-and execute every applicable surface check.
+and execute every applicable surface check. During the same browser pass,
+follow [references/visual-proof.md](./references/visual-proof.md) to capture
+screenshots or video recordings (paired with any pre-edit "Before" baseline) as
+evidence for UI and `Live-Verified` ledger rows.
 
 For general software surfaces:
 - **CLI / Scripts**: Run the real command with realistic flags, inputs, and bad
@@ -66,7 +70,8 @@ For general software surfaces:
 
 ### 4. Re-Verify After Fixes
 Evidence collected before the final edit is stale. Whenever a fix is applied,
-re-run the failing check and all affected regression checks after the last edit.
+re-run the failing check, re-run affected regression checks, and re-capture any
+affected "After" visual proof after the last edit.
 
 ## Output Format (Verification Ledger)
 
@@ -79,5 +84,6 @@ re-run the failing check and all affected regression checks after the last edit.
 | Reject invalid payload | API | `curl -X POST ...` | Proven | HTTP 400 with `{ error: "invalid_email" }`, no DB row created |
 | Production webhook | External | Live webhook delivery | Unverified | No test webhook secret configured in local env |
 
+**Visual Proof**: <labeled screenshots/recordings & before/after pairs with artifact paths (stored outside git), or `N/A (<reason>)` / `Unverified (<blocker>)`>
 Cleanup: <one-line note of processes/fixtures stopped or "None started">.
 ```

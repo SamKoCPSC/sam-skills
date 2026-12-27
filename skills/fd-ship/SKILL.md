@@ -3,18 +3,17 @@ name: fd-ship
 description: >-
   Prepare verified feature work for delivery: sweep diff and comment hygiene,
   reorganize local WIP commits into clean atomic commits, re-run fast sanity
-  checks, capture visual proof (screenshots or video, including before/after
-  when relevant), and push or open an evidence-backed Pull Request. Use when
-  invoked by feature-dev or when the user explicitly asks to clean up commits
-  and ship a branch (do not trigger on general "build/implement feature"
-  requests — route those to feature-dev).
+  checks, package verified visual proof, and push or open an evidence-backed
+  Pull Request. Use when invoked by feature-dev or when the user explicitly
+  asks to clean up commits and ship a branch (do not trigger on general
+  "build/implement feature" requests — route those to feature-dev).
 ---
 
 # Ship (`fd-ship`)
 
-Turn a verified feature branch into clean, reviewable atomic commits, visual
-proof (when applicable), and a high-signal Pull Request (or ready-to-push local
-branch).
+Turn a verified feature branch into clean, reviewable atomic commits, packaged
+visual proof (when applicable), and a high-signal Pull Request (or ready-to-push
+local branch).
 
 ## Safety Rails
 
@@ -66,18 +65,19 @@ when invoked standalone without a recorded start commit or off-limits list):
   fast automated check suite (typecheck, lint, tests) on the final committed
   tree to prove it is green.
 
-### 4. Capture Visual Proof (When Applicable)
-- When the feature has a visible user-facing surface (or the Phase 2
-  Verification Plan calls for visual proof), follow
-  [references/visual-proof.md](./references/visual-proof.md) on the final
-  committed tree before pushing or opening the PR.
-- Include before/after comparisons when modifying existing UI, store captures
-  strictly outside the git tree, and tear down any server or temporary worktree
-  you started.
-- **Stop before pushing** if visual capture reveals a defect so it can be fixed
-  and re-verified first.
-- If visual proof does not apply (pure backend, library, or DB-only change),
-  note `Visual Proof: N/A (<reason>)` and proceed.
+### 4. Package Visual Proof (Reuse From `fd-verify`)
+- Reuse the screenshots or video recordings (and before/after pairs) already
+  captured during **fd-verify** — do **not** re-run the browser when Step 1
+  made no rendered-code changes.
+- Re-capture (following the **fd-verify** skill's visual proof guide, including
+  its standalone temporary-worktree fallback for "Before" baselines) **only**
+  if:
+  - Step 1 hygiene edits modified rendered UI/code, or
+  - `fd-ship` was invoked standalone on a user-facing change with no earlier
+    captures.
+- **Stop before pushing** if a re-capture reveals a visual defect so it can be
+  fixed and re-verified first.
+- If visual proof does not apply, record `Visual Proof: N/A (<reason>)`.
 
 ### 5. Sync, Push & Open PR (or Local Handoff)
 - Check whether the branch is behind the base branch and note if a rebase is
