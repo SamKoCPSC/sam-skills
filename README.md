@@ -1,0 +1,189 @@
+# sam-skills
+
+Personal agentic skills and engineering workflows built as a native
+**Antigravity plugin** using portable, harness-agnostic `SKILL.md` files.
+
+Inspired by disciplined engineering skill frameworks like `pstack`, adapted for
+a **checkpoint-driven, test-driven workflow** across general software and
+full-stack web applications: less code, sharper upfront design, proven real
+behavior, and clean, reviewable commits.
+
+## Feature Development Workflow
+
+The `feature-dev` skill drives non-trivial features through a lightweight
+**Pre-Flight** check followed by **four explicit phases** with human
+checkpoints and structured revision loops:
+
+```text
+Request -> Pre-Flight (frame goal, check dirty git state, init checklist)
+  │
+  ▼
+Phase 1: Understand (fd-investigate) ── read-only trace, test setup, blast radius
+  │
+  ├─▶ [Smart Checkpoint 1: pause if open questions or risky blast radius;
+  │                        otherwise fold brief into Checkpoint 2]
+  ▼
+Phase 2: Design (fd-design)          ── caller-first contract, 2 options, TDD & verify plans
+  │
+  ├─▶ [Checkpoint 2: approve design, test plan & change scope]
+  ▼
+Phase 3: Implement (TDD), Verify & Review
+  ├── 3a. Implement (fd-tdd)         ── Red -> Green -> Refactor + WIP commit per unit
+  ├── 3b. Verify (fd-verify)         ── real UI / API / DB / CLI proof
+  └── 3c. Self-Review (fd-review)    ── skeptical 5-lens audit + scoped re-review on fixes
+  │       ▲                           └─ Friction Rule / design flaw ─▶ [Checkpoint 2b delta]
+  │       └───────────────────────────── CP3 changes requested ─────────┘
+  │
+  ├─▶ [Checkpoint 3: approve diff, TDD summary, verification ledger & review findings]
+  ▼
+Phase 4: Ship (fd-ship)              ── hygiene sweep, clean atomic commits, PR with proof
+```
+
+Every `fd-*` stage skill also works **standalone** when explicitly requested.
+Stage skills carry the `fd-` prefix and narrowed trigger descriptions so they
+do not collide with built-in commands (such as `/review`) or accidentally
+bypass `feature-dev` gates on broad "implement feature X" prompts.
+
+## Skills Included
+
+| Skill | Role | Purpose |
+| :---- | :--- | :------ |
+| [`feature-dev`](./skills/feature-dev/SKILL.md) | Orchestrator | End-to-end 4-phase checkpoint-driven TDD workflow, revision loops, and [checkpoint gates](./skills/feature-dev/references/checkpoints.md). |
+| [`engineering-principles`](./skills/engineering-principles/SKILL.md) | Principles | Single authoritative home for 12 actionable principles (including the Friction Rule). |
+| [`fd-investigate`](./skills/fd-investigate/SKILL.md) | Phase 1 | Strictly read-only codebase trace, conventions/test-setup lookup, and blast-radius mapping. |
+| [`fd-design`](./skills/fd-design/SKILL.md) | Phase 2 | Caller-first architecture, 2-option tradeoff comparison, edge cases, upfront TDD test plan, and verification plan. |
+| [`fd-tdd`](./skills/fd-tdd/SKILL.md) | Phase 3a | Vertical Red -> Green -> Refactor implementation with green WIP commits per unit and `Live-Verified` carve-outs for pure visual/CSS work. |
+| [`fd-verify`](./skills/fd-verify/SKILL.md) | Phase 3b | Real behavioral proof across touched surfaces, plus a [full-stack verification checklist](./skills/fd-verify/references/fullstack-verification.md) (UI, API, DB, auth, jobs). |
+| [`fd-review`](./skills/fd-review/SKILL.md) | Phase 3c | Skeptical adversarial self-review (prefers fresh subagent context), scoped re-review on fixes, and `Must Fix` / `Worth Considering` / `Dismissed` triage. |
+| [`fd-ship`](./skills/fd-ship/SKILL.md) | Phase 4 | Comment/diff hygiene sweep, consolidation of local WIP commits into atomic commits, and evidence-backed PR handoff. |
+
+## Repository Layout
+
+```text
+sam-skills/
+├── .github/
+│   └── workflows/
+│       └── validate.yml            # CI check running validate_skills.py
+├── plugin.json                     # Native Antigravity plugin manifest
+├── README.md
+├── scripts/
+│   └── validate_skills.py          # Zero-dependency manifest, link & cross-ref validator
+└── skills/
+    ├── feature-dev/
+    │   ├── SKILL.md
+    │   └── references/
+    │       └── checkpoints.md
+    ├── engineering-principles/
+    │   └── SKILL.md
+    ├── fd-investigate/
+    │   └── SKILL.md
+    ├── fd-design/
+    │   └── SKILL.md
+    ├── fd-tdd/
+    │   └── SKILL.md
+    ├── fd-verify/
+    │   ├── SKILL.md
+    │   └── references/
+    │       └── fullstack-verification.md
+    ├── fd-review/
+    │   └── SKILL.md
+    └── fd-ship/
+        └── SKILL.md
+```
+
+## Installation
+
+### Option 1: Antigravity (Native Plugin — Recommended)
+
+Clone or symlink this repository into Antigravity's global plugins directory so
+all skills load automatically across workspaces:
+
+```bash
+git clone https://github.com/SamKoCPSC/sam-skills.git ~/.gemini/config/plugins/sam-skills
+```
+
+Or register the parent directory containing `sam-skills` in a project or global
+`plugins.json` (`~/.gemini/config/plugins.json` or `<repo>/.agents/plugins.json`),
+since `entries` scan one level deep for plugin directories:
+
+```json
+{
+  "entries": [
+    {
+      "path": "~/path/to/parent-dir",
+      "include_only": ["sam-skills"]
+    }
+  ]
+}
+```
+
+To load only specific skills via `skills.json` (`~/.gemini/config/skills.json`
+or `<repo>/.agents/skills.json`):
+
+```json
+{
+  "entries": [
+    { "path": "~/path/to/sam-skills/skills" }
+  ]
+}
+```
+
+### Option 2: Other `SKILL.md`-Compatible Agents (Claude Code, Cursor, Codex)
+
+Every skill under `skills/` follows the standard `SKILL.md` directory convention
+and keeps its references self-contained. Symlink or copy `skills/*` into your
+agent's skills directory (for example `~/.claude/skills/`, `.claude/skills/`,
+`.cursor/skills/`, or `.agents/skills/`):
+
+```bash
+for skill in /path/to/sam-skills/skills/*; do
+  ln -s "$skill" ~/.agents/skills/"$(basename "$skill")"
+done
+```
+
+## Usage Examples
+
+**Full checkpoint-driven feature:**
+> Use `feature-dev` to add CSV export for filtered invoices. Keep existing PDF
+> export unchanged.
+
+**Single stage standalone:**
+> Use `fd-investigate` to trace how session refresh and token revocation
+> currently work. Do not edit any files.
+
+> Use `fd-review` on my current branch against `main` and focus on auth blast
+> radius and unnecessary abstractions.
+
+> Use `fd-tdd` to reproduce and fix the duplicate webhook email bug with a
+> failing test first.
+
+**Steer with a principle directly:**
+> Apply **Subtract Before You Add** and **Boundary Discipline** to this handler
+> refactor.
+
+**Override checkpoints when you want fewer stops:**
+> Use `feature-dev` to add dark-mode persistence. Skip Checkpoint 1 and
+> Checkpoint 3 — pause only at Checkpoint 2 for my design approval, then ship
+> to a draft PR.
+
+## Extending & Validating
+
+Run the validator after adding or editing any skill (also enforced in CI):
+
+```bash
+python3 scripts/validate_skills.py
+```
+
+When adding future workflow skills (such as `bug-fix`, `refactor`, or
+project-specific verification generators):
+1. Create `skills/<kebab-case-name>/SKILL.md` with clear `name` and
+   `description` frontmatter stating *what* it does and *when* to activate it.
+2. Keep each rule and output template in **one** authoritative skill or
+   reference file so copies never drift.
+3. Keep `SKILL.md` concise (~150 lines or fewer); offload long checklists and
+   templates into `references/` inside that skill's own directory so each skill
+   stays portable.
+4. Reuse `engineering-principles` rather than duplicating principles across
+   skills.
+5. Run `python3 scripts/validate_skills.py` to check manifests, frontmatter,
+   relative links, and cross-skill references.
