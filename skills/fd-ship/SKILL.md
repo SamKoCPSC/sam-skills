@@ -3,25 +3,26 @@ name: fd-ship
 description: >-
   Prepare verified feature work for delivery: sweep diff and comment hygiene,
   reorganize local WIP commits into clean atomic commits, re-run fast sanity
-  checks, and push or open an evidence-backed Pull Request. Use when invoked by
-  feature-dev or when the user explicitly asks to clean up commits and ship a
-  branch (do not trigger on general "build/implement feature" requests — route
-  those to feature-dev).
+  checks, package verified visual proof, and push or open an evidence-backed
+  Pull Request. Use when invoked by feature-dev or when the user explicitly
+  asks to clean up commits and ship a branch (do not trigger on general
+  "build/implement feature" requests — route those to feature-dev).
 ---
 
 # Ship (`fd-ship`)
 
-Turn a verified feature branch into clean, reviewable atomic commits and a
-high-signal Pull Request (or ready-to-push local branch).
+Turn a verified feature branch into clean, reviewable atomic commits, packaged
+visual proof (when applicable), and a high-signal Pull Request (or ready-to-push
+local branch).
 
 ## Safety Rails
 
 - **Never force-push** a shared or protected branch, rewrite already-pushed
   shared remote history, or merge/deploy without explicit user confirmation.
 - **Never commit directly to `main`/`master`** unless explicitly requested.
-- **Never commit secrets or scratch artifacts**: Inspect `git status` and
-  staged diffs for `.env` files, tokens, credentials, scratch scripts, or
-  accidental build outputs.
+- **Never commit secrets, scratch files, or visual proof binaries**: Inspect
+  `git status` and staged diffs for `.env` files, tokens, credentials, scratch
+  scripts, screenshots/recordings, or accidental build outputs.
 
 ## Shipping Procedure
 
@@ -64,7 +65,21 @@ when invoked standalone without a recorded start commit or off-limits list):
   fast automated check suite (typecheck, lint, tests) on the final committed
   tree to prove it is green.
 
-### 4. Sync, Push & Open PR (or Local Handoff)
+### 4. Package Visual Proof (Reuse From `fd-verify`)
+- Reuse the screenshots or video recordings (and before/after pairs) already
+  captured during **fd-verify** — do **not** re-run the browser when Step 1
+  made no rendered-code changes.
+- Re-capture (following the **fd-verify** skill's visual proof guide, including
+  its standalone temporary-worktree fallback for "Before" baselines) **only**
+  if:
+  - Step 1 hygiene edits modified rendered UI/code, or
+  - `fd-ship` was invoked standalone on a user-facing change with no earlier
+    captures.
+- **Stop before pushing** if a re-capture reveals a visual defect so it can be
+  fixed and re-verified first.
+- If visual proof does not apply, record `Visual Proof: N/A (<reason>)`.
+
+### 5. Sync, Push & Open PR (or Local Handoff)
 - Check whether the branch is behind the base branch and note if a rebase is
   needed (ask before rebasing already-pushed shared branches).
 - If opening a Pull Request (and remote/CLI access is available):
@@ -87,7 +102,8 @@ when invoked standalone without a recorded start commit or off-limits list):
 
 ## Verification
 - <exact checks run and observed outcomes (UI flow, API calls, DB read-back, test suite)>
-- <explicitly note anything `Unverified` and why>
+- **Visual Proof**: <summary of captured screenshots/recordings & before/after comparisons (hosted URLs only — never broken local paths), or `N/A (<reason>)` / `Unverified (<blocker>)`>
+- <explicitly note anything else `Unverified` and why>
 
 ## Reviewer Notes
 - <highest-risk files to scrutinize, migration/deploy steps, or follow-ups — omit if none>
@@ -97,5 +113,6 @@ when invoked standalone without a recorded start commit or off-limits list):
 Report concisely:
 - Branch name and ordered commit list (`<sha> <subject>`)
 - Link to the created PR (or local branch status if not pushed)
+- **Visual Proof**: present/embed captured screenshots or recordings (including before/after pairs) with labels and exact artifact paths, or `N/A` / `Unverified` with reason
 - Any remaining manual follow-ups or `Unverified` items
 - If changes were stashed during Pre-Flight or Checkpoint 2/2b, report the stash ref (`git stash list`) and offer `git stash pop`

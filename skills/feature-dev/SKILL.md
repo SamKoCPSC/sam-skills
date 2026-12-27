@@ -99,6 +99,10 @@ Smart Checkpoint 1 criteria, Checkpoint 2b format, and checkpoint assembly.
   and record the **literal commit hash** (`<feature-start-sha>`) in the
   checklist — not a shell variable — so Phase 3b, 3c, and Phase 4 scope
   strictly to `<feature-start-sha>..HEAD` and this feature's touched paths.
+- If the approved Phase 2 Verification Plan calls for **before/after** visual
+  proof, capture the "Before" baseline screenshot(s) now — while the tree is
+  still untouched at `<feature-start-sha>` (before edits or DB migrations) —
+  following the **fd-verify** skill's visual proof guide.
 - Follow the **fd-tdd** skill to implement each approved Phase 2 unit in order
   via vertical Red -> Green -> Refactor cycles, creating a clean local WIP
   commit (`wip: <unit>`) after each green unit (unless the user opted out) so
@@ -108,7 +112,9 @@ Smart Checkpoint 1 criteria, Checkpoint 2b format, and checkpoint assembly.
 
 #### 3b. Verify (`fd-verify`)
 - Follow the **fd-verify** skill to execute every check in the Phase 2
-  Verification Plan against the real artifact (plus any `Live-Verified` units).
+  Verification Plan against the real artifact (plus any `Live-Verified` units)
+  and capture applicable "After" visual proof (screenshots or video, paired
+  with any 3a "Before" baseline) during the same browser pass.
 
 #### 3c. Adversarial Self-Review (`fd-review`)
 - Follow the **fd-review** skill on the scoped feature diff
@@ -125,7 +131,8 @@ Smart Checkpoint 1 criteria, Checkpoint 2b format, and checkpoint assembly.
 ### Phase 4: Ship
 - Follow the **fd-ship** skill to sweep comment/diff hygiene, reorganize local
   WIP commits into clean atomic commits, verify the final tree if code changed,
-  and push/open a PR (or hand off the local branch).
+  reuse the Phase 3 visual proof captures (re-capturing only if hygiene edits
+  modified rendered code), and push/open a PR (or hand off the local branch).
 
 ## Transitions & Loops
 
@@ -139,13 +146,18 @@ Feature work is rarely strictly linear. Follow these exact backtrack paths:
   updated, or reverted. Wait for approval before resuming 3a.
 - **Review Fix Loop** (`fd-review` reports `Must Fix` findings): fix each root
   cause (adding a failing regression test via **fd-tdd** when appropriate),
-  re-run affected **fd-verify** checks, and run a **scoped `fd-review`** on
+  re-run affected **fd-verify** checks (including re-capturing affected "After"
+  visual proof if rendered UI changed), and run a **scoped `fd-review`** on
   just the fix diff so the fix itself is reviewed before Checkpoint 3.
 - **User requests changes at Checkpoint 3**:
   - Design, contract, or scope change -> **Checkpoint 2b** -> Phase 3.
   - Code or behavior adjustment -> **3a (`fd-tdd`) -> 3b (`fd-verify`) ->
     scoped 3c (`fd-review`) -> Checkpoint 3**.
   - Missing verification evidence only -> **3b (`fd-verify`) -> Checkpoint 3**.
+- **Hygiene edit in `fd-ship` changes rendered code and re-capture exposes a
+  visual defect**: stop before pushing or opening the PR and route back through
+  **3a (`fd-tdd`) -> 3b (`fd-verify`) -> scoped 3c (`fd-review`) -> Checkpoint
+  3**, then re-run **fd-ship** once approved.
 
 ## Mode Overrides
 

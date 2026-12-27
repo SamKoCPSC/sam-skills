@@ -28,15 +28,15 @@ Phase 2: Design (fd-design)          ── caller-first contract, 2 options, TD
   ├─▶ [Checkpoint 2: approve design, test plan & change scope]
   ▼
 Phase 3: Implement (TDD), Verify & Review
-  ├── 3a. Implement (fd-tdd)         ── Red -> Green -> Refactor + WIP commit per unit
-  ├── 3b. Verify (fd-verify)         ── real UI / API / DB / CLI proof
+  ├── 3a. Implement (fd-tdd)         ── Before baseline (if UI) + Red->Green->Refactor + WIP commits
+  ├── 3b. Verify (fd-verify)         ── real UI / API / DB / CLI + After visual proof (screenshots/video)
   └── 3c. Self-Review (fd-review)    ── skeptical 5-lens audit + scoped re-review on fixes
   │       ▲                           └─ Friction Rule / design flaw ─▶ [Checkpoint 2b delta]
   │       └───────────────────────────── CP3 changes requested ─────────┘
   │
-  ├─▶ [Checkpoint 3: approve diff, TDD summary, verification ledger & review findings]
+  ├─▶ [Checkpoint 3: approve diff, TDD summary, verification ledger + visuals & review]
   ▼
-Phase 4: Ship (fd-ship)              ── hygiene sweep, clean atomic commits, PR with proof
+Phase 4: Ship (fd-ship)              ── hygiene sweep, atomic commits, package proof & PR
 ```
 
 Every `fd-*` stage skill also works **standalone** when explicitly requested.
@@ -53,9 +53,9 @@ bypass `feature-dev` gates on broad "implement feature X" prompts.
 | [`fd-investigate`](./skills/fd-investigate/SKILL.md) | Phase 1 | Strictly read-only codebase trace, conventions/test-setup lookup, and blast-radius mapping. |
 | [`fd-design`](./skills/fd-design/SKILL.md) | Phase 2 | Caller-first architecture, 2-option tradeoff comparison, edge cases, upfront TDD test plan, and verification plan. |
 | [`fd-tdd`](./skills/fd-tdd/SKILL.md) | Phase 3a | Vertical Red -> Green -> Refactor implementation with green WIP commits per unit and `Live-Verified` carve-outs for pure visual/CSS work. |
-| [`fd-verify`](./skills/fd-verify/SKILL.md) | Phase 3b | Real behavioral proof across touched surfaces, plus a [full-stack verification checklist](./skills/fd-verify/references/fullstack-verification.md) (UI, API, DB, auth, jobs). |
+| [`fd-verify`](./skills/fd-verify/SKILL.md) | Phase 3b | Real behavioral proof across touched surfaces, with a [full-stack verification checklist](./skills/fd-verify/references/fullstack-verification.md) and [visual proof guide](./skills/fd-verify/references/visual-proof.md) (screenshots/video + before/after). |
 | [`fd-review`](./skills/fd-review/SKILL.md) | Phase 3c | Skeptical adversarial self-review (prefers fresh subagent context), scoped re-review on fixes, and `Must Fix` / `Worth Considering` / `Dismissed` triage. |
-| [`fd-ship`](./skills/fd-ship/SKILL.md) | Phase 4 | Comment/diff hygiene sweep, consolidation of local WIP commits into atomic commits, and evidence-backed PR handoff. |
+| [`fd-ship`](./skills/fd-ship/SKILL.md) | Phase 4 | Comment/diff hygiene sweep, consolidation of local WIP commits into atomic commits, packaging verified visual proof, and PR handoff. |
 
 ## Repository Layout
 
@@ -84,7 +84,8 @@ sam-skills/
     ├── fd-verify/
     │   ├── SKILL.md
     │   └── references/
-    │       └── fullstack-verification.md
+    │       ├── fullstack-verification.md
+    │       └── visual-proof.md
     ├── fd-review/
     │   └── SKILL.md
     └── fd-ship/
