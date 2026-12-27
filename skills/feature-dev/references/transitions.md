@@ -28,9 +28,10 @@ localized bug (not a design flaw). Environment/tooling blockers are strictly
   unsupported) in scoped re-verification mode — re-running every previously
   failed check, affected regressions, and affected "After" visual proof —
   before advancing to 3d.
-- **Loop cap**: After **two** re-verification rounds fail on the same check (or
-  it remains `Failed (Flaky)`), **stop and escalate to the user** with both
-  attempts' evidence instead of looping indefinitely.
+- **Loop cap**: After **two** total scoped re-verification rounds still leave
+  any check `Failed` or `Failed (Flaky)` (regardless of which check failed),
+  **stop and escalate to the user** with evidence from both rounds instead of
+  looping indefinitely.
 
 ## 3. Review Fix Loop
 **Trigger**: **fd-review** (3d) reports `Must Fix` findings.

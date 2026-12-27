@@ -58,11 +58,12 @@ test, and browser logs out of the primary context (see
 2. **Exercise negative and boundary paths**: Verify invalid inputs, error
    states, auth/permission checks, and edge cases alongside the happy path.
 3. **Never fabricate or infer results (and distinguish flaky vs. blocked)**:
-   Label every check strictly `Proven`, `Failed`, or `Unverified`. Environment
-   or tooling blockers are strictly `Unverified`, never `Failed` (so they never
-   trigger a code-fix loop). Re-run any failing check **once** to separate
-   deterministic failures from flakiness; if outcomes differ, report it as
-   `Failed (Flaky)` with both outputs.
+   Label every check strictly `Proven`, `Failed`, `Failed (Flaky)`, or
+   `Unverified`. Environment or tooling blockers are strictly `Unverified`,
+   never `Failed` (so they never trigger a code-fix loop). Re-run any failing
+   check **once** to separate deterministic failures from flakiness; if
+   outcomes differ, report it as `Failed (Flaky)` with both outputs (`Failed
+   (Flaky)` counts as an unresolved `Failed` check).
 4. **Report-only on repository files (concrete hygiene)**: Never edit
    repository source files, test files, or assertions — not even for a "quick
    fix". Snapshot `git status --porcelain` **before and after** verification
@@ -129,6 +130,7 @@ For general software surfaces:
 | :---- | :------ | :--------------- | :----- | :---------------- |
 | Create item flow | UI + API + DB | Submitted form in browser, queried DB | Proven | HTTP 201, row persisted with expected status, rendered in list with 0 console errors |
 | Reject invalid payload | API | `curl -X POST ...` | Proven | HTTP 400 with `{ error: "invalid_email" }`, no DB row created |
+| Concurrent submit | API | Two parallel `POST` requests (re-run once) | Failed (Flaky) | Run 1: HTTP 500 deadlock; Run 2: HTTP 201 |
 | Production webhook | External | Live webhook delivery | Unverified | No test webhook secret configured in local env |
 
 **Visual Proof**: <labeled screenshots/recordings & before/after pairs with shared artifact paths outside git, or `N/A (<reason>)` / `Unverified (<blocker>)`>

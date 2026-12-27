@@ -86,7 +86,7 @@ verification, or Checkpoint 3 feedback exposes a flaw in the approved design.
 - [ ] Implementation matches approved design (or every deviation was approved at Checkpoint 2b / explicitly explained).
 - [ ] Every TDD unit completed Red -> Green -> Refactor with a green WIP commit per unit (unless the user opted out of intermediate commits), and any `Live-Verified` units proved in `fd-verify`.
 - [ ] Whole-diff simplification, readability, and hygiene pass (**fd-simplify**, via a fresh subagent when supported) completed with tests green (or noted as unnecessary).
-- [ ] Every Verification Plan item executed via **fd-verify** (on a fresh verifier subagent when supported) and labeled `Proven`, `Failed`, or `Unverified` with zero unresolved `Failed` checks, and applicable visual proof (including before/after pairs when planned) captured against the final post-fix state.
+- [ ] Every Verification Plan item executed via **fd-verify** (on a fresh verifier subagent when supported) and labeled `Proven`, `Failed`, `Failed (Flaky)`, or `Unverified` with zero unresolved `Failed` checks (including `Failed (Flaky)`), and applicable visual proof (including before/after pairs when planned) captured against the final post-fix state.
 - [ ] Any `Suspected Design Flaws` flagged by **fd-verify** were either routed through Checkpoint 2b or surfaced verbatim in Change Summary with rationale for treating them as localized bugs.
 - [ ] **fd-review** completed on the scoped feature diff (`<feature-start-sha>..HEAD` plus feature paths); all `Must Fix` findings fixed, re-verified, and covered by a scoped re-review on the fix diff.
 - [ ] No unintended edits outside approved scope, and all Pre-Flight off-limits files remain untouched.

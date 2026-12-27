@@ -45,24 +45,25 @@ Apply **engineering-principles** skill #2, #3, #5, and #6:
   duplicated code in scope to delete or simplify first.
 
 ### 3. Compare Concrete Shapes
-- Sketch **Option A** and **Option B** with meaningfully different data shapes,
+- Sketch **two candidate shapes** with meaningfully different data shapes,
   ownership, or module boundaries.
-- **Optional independent Option B subagent (high-stakes or contested designs)**:
-  When the feature introduces a new subsystem, schema redesign, cross-cutting
-  state/auth boundary, or high-cost tradeoff — or when the user asks for a
-  second opinion — delegate sketching an independent shape to a **fresh
-  read-only subagent** (when supported). Give it **only** the goal/constraints
-  and the **fd-investigate** Understanding Brief — **never** show it Option A
-  or your preferred direction.
+- **Optional independent alternative subagent (high-stakes or contested
+  designs)**: When the feature introduces a new subsystem, schema redesign,
+  cross-cutting state/auth boundary, or high-cost tradeoff — or when the user
+  asks for a second opinion — delegate sketching an independent candidate shape
+  to a **fresh read-only subagent** (when supported). Give it **only** the
+  goal/constraints and the **fd-investigate** Understanding Brief — **never**
+  show it your own candidate shape or preferred direction.
   - If it produces a genuinely distinct shape, compare both candidly (you may
-    recommend the subagent's shape or adopt its strongest boundary/type ideas).
+    make the subagent's shape the Recommended Shape or adopt its strongest
+    boundary/type ideas).
   - If it converges on the same core shape, report that convergence honestly
     rather than inventing a strawman alternative.
   - Skip this subagent on routine, well-bounded features to avoid unnecessary
     latency and token overhead.
-- Evaluate both options on diff size / reader load, invariant strength, and
-  blast radius / reversibility. Recommend one clearly, and push back candidly
-  if the requirement itself has a cleaner framing.
+- Evaluate both shapes on diff size / reader load, invariant strength, and
+  blast radius / reversibility. Pick the Recommended Shape clearly, and push
+  back candidly if the requirement itself has a cleaner framing.
 
 ### 4. Map Edge Cases & Failure Modes
 Decide explicit behavior for every applicable case: missing/malformed/extreme
