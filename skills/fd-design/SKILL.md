@@ -45,11 +45,25 @@ Apply **engineering-principles** skill #2, #3, #5, and #6:
   duplicated code in scope to delete or simplify first.
 
 ### 3. Compare Concrete Shapes
-- Sketch **Option A** and **Option B** with meaningfully different data shapes,
+- Sketch **two candidate shapes** with meaningfully different data shapes,
   ownership, or module boundaries.
-- Evaluate both on diff size / reader load, invariant strength, and blast
-  radius / reversibility. Recommend one clearly, and push back candidly if the
-  requirement itself has a cleaner framing.
+- **Optional independent alternative subagent (high-stakes or contested
+  designs)**: When the feature introduces a new subsystem, schema redesign,
+  cross-cutting state/auth boundary, or high-cost tradeoff — or when the user
+  asks for a second opinion — delegate sketching an independent candidate shape
+  to a **fresh read-only subagent** (when supported). Give it **only** the
+  goal/constraints and the **fd-investigate** Understanding Brief — **never**
+  show it your own candidate shape or preferred direction.
+  - If it produces a genuinely distinct shape, compare both candidly (you may
+    make the subagent's shape the Recommended Shape or adopt its strongest
+    boundary/type ideas).
+  - If it converges on the same core shape, report that convergence honestly
+    rather than inventing a strawman alternative.
+  - Skip this subagent on routine, well-bounded features to avoid unnecessary
+    latency and token overhead.
+- Evaluate both shapes on diff size / reader load, invariant strength, and
+  blast radius / reversibility. Pick the Recommended Shape clearly, and push
+  back candidly if the requirement itself has a cleaner framing.
 
 ### 4. Map Edge Cases & Failure Modes
 Decide explicit behavior for every applicable case: missing/malformed/extreme
@@ -90,10 +104,10 @@ failure UX.
 ```markdown
 ## Design Spec
 
-**Recommended Shape (Option A) vs. Alternative (Option B)**
-- **Option A (Recommended)**: <caller contract, data shapes, ownership>
-- **Option B (Rejected)**: <meaningfully different viable shape>
-- **Why A wins**: <concrete tradeoffs: diff size, reader load, invariants, reversibility>
+**Recommended Shape vs. Alternative Shape**
+- **Recommended Shape** *(source: `main agent` | `independent subagent` | `converged` — omit source if single-agent)*: <caller contract, data shapes, ownership>
+- **Alternative Shape** *(source: `main agent` | `independent subagent` — omit if single-agent)*: <meaningfully different viable shape>
+- **Why Recommended wins**: <concrete tradeoffs: diff size, reader load, invariants, reversibility>
 - **What we subtract/simplify first**: <dead code/wrappers removed, or "None">
 
 **Interfaces, Boundaries & File Plan**
