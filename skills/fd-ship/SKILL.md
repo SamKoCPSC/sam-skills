@@ -98,3 +98,4 @@ Report concisely:
 - Branch name and ordered commit list (`<sha> <subject>`)
 - Link to the created PR (or local branch status if not pushed)
 - Any remaining manual follow-ups or `Unverified` items
+- If changes were stashed during Pre-Flight or Checkpoint 2/2b, report the stash ref (`git stash list`) and offer `git stash pop`

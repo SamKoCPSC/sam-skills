@@ -44,7 +44,7 @@ Present the **fd-investigate** skill's Understanding Brief verbatim, then ask:
 ### Assembly
 1. If Checkpoint 1 did not pause, present the **fd-investigate** Understanding Brief first (compactly).
 2. Present the **fd-design** Design Spec verbatim.
-3. If any planned files overlap Pre-Flight off-limits dirty paths, list those overlapping files explicitly and ask the user to stash or commit them before Phase 3.
+3. If any planned files overlap Pre-Flight off-limits dirty paths, list those overlapping files explicitly and ask the user to stash or commit them before Phase 3. After the user stashes or commits, re-run `git status --porcelain` and refresh the off-limits list.
 4. Stop and ask:
    > Reply to approve or adjust this design and test plan before I start **Phase 3: Implement (TDD), Verify & Review**.
 
@@ -59,7 +59,7 @@ verification, or Checkpoint 3 feedback exposes a flaw in the approved design.
 - [ ] Implementation paused; no further speculative patches applied.
 - [ ] Concrete friction or failed assumption cited with file/test evidence.
 - [ ] Explicit disposition declared for every already-completed unit (`keep`, `update`, or `revert`).
-- [ ] Any newly added files in the revised plan checked against Pre-Flight off-limits dirty paths (overlap flagged for user to stash/commit before resuming).
+- [ ] Any newly added files in the revised plan checked against Pre-Flight off-limits dirty paths (overlap flagged for user to stash/commit, then `git status --porcelain` re-run to refresh the off-limits list before resuming).
 
 ### Presentation Format
 
