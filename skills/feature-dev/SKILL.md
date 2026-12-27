@@ -125,7 +125,8 @@ Smart Checkpoint 1 criteria, Checkpoint 2b format, and checkpoint assembly.
 ### Phase 4: Ship
 - Follow the **fd-ship** skill to sweep comment/diff hygiene, reorganize local
   WIP commits into clean atomic commits, verify the final tree if code changed,
-  and push/open a PR (or hand off the local branch).
+  capture visual proof (screenshots/video, with before/after comparisons when
+  relevant), and push/open a PR (or hand off the local branch).
 
 ## Transitions & Loops
 
@@ -146,6 +147,10 @@ Feature work is rarely strictly linear. Follow these exact backtrack paths:
   - Code or behavior adjustment -> **3a (`fd-tdd`) -> 3b (`fd-verify`) ->
     scoped 3c (`fd-review`) -> Checkpoint 3**.
   - Missing verification evidence only -> **3b (`fd-verify`) -> Checkpoint 3**.
+- **Visual defect found during `fd-ship` visual proof capture**: stop before
+  pushing or opening the PR and route back through **3a (`fd-tdd`) -> 3b
+  (`fd-verify`) -> scoped 3c (`fd-review`) -> Checkpoint 3**, then re-run
+  **fd-ship** once approved.
 
 ## Mode Overrides
 

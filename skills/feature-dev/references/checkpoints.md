@@ -96,4 +96,4 @@ Present the following four blocks in order, then stop and ask for approval befor
 3. **fd-verify** Verification Ledger.
 4. **fd-review** Self-Review Report (including scoped re-review outcome if `Must Fix` edits were made).
 
-> Reply to approve **Phase 4: Ship** (hygiene sweep, clean atomic commits, and PR/branch handoff), or request changes first.
+> Reply to approve **Phase 4: Ship** (hygiene sweep, clean atomic commits, visual proof when applicable, and PR/branch handoff), or request changes first.

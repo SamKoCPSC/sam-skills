@@ -36,7 +36,7 @@ Phase 3: Implement (TDD), Verify & Review
   │
   ├─▶ [Checkpoint 3: approve diff, TDD summary, verification ledger & review findings]
   ▼
-Phase 4: Ship (fd-ship)              ── hygiene sweep, clean atomic commits, PR with proof
+Phase 4: Ship (fd-ship)              ── hygiene sweep, atomic commits, visual proof & PR
 ```
 
 Every `fd-*` stage skill also works **standalone** when explicitly requested.
@@ -55,7 +55,7 @@ bypass `feature-dev` gates on broad "implement feature X" prompts.
 | [`fd-tdd`](./skills/fd-tdd/SKILL.md) | Phase 3a | Vertical Red -> Green -> Refactor implementation with green WIP commits per unit and `Live-Verified` carve-outs for pure visual/CSS work. |
 | [`fd-verify`](./skills/fd-verify/SKILL.md) | Phase 3b | Real behavioral proof across touched surfaces, plus a [full-stack verification checklist](./skills/fd-verify/references/fullstack-verification.md) (UI, API, DB, auth, jobs). |
 | [`fd-review`](./skills/fd-review/SKILL.md) | Phase 3c | Skeptical adversarial self-review (prefers fresh subagent context), scoped re-review on fixes, and `Must Fix` / `Worth Considering` / `Dismissed` triage. |
-| [`fd-ship`](./skills/fd-ship/SKILL.md) | Phase 4 | Comment/diff hygiene sweep, consolidation of local WIP commits into atomic commits, and evidence-backed PR handoff. |
+| [`fd-ship`](./skills/fd-ship/SKILL.md) | Phase 4 | Comment/diff hygiene sweep, consolidation of local WIP commits into atomic commits, [visual proof capture](./skills/fd-ship/references/visual-proof.md) (screenshots/video + before/after), and PR handoff. |
 
 ## Repository Layout
 
@@ -88,7 +88,9 @@ sam-skills/
     ├── fd-review/
     │   └── SKILL.md
     └── fd-ship/
-        └── SKILL.md
+        ├── SKILL.md
+        └── references/
+            └── visual-proof.md
 ```
 
 ## Installation
