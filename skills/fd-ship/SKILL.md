@@ -57,7 +57,9 @@ never inspecting or touching Pre-Flight off-limits files:
   commits and off-limits working-tree files must remain untouched. Keep a
   single crisp commit for small cohesive features, or split by logical unit
   (preparatory cleanup -> core logic/schema -> UI -> tests/docs) where each
-  commit compiles and makes sense on its own.
+  commit makes sense on its own (run a quick build/typecheck on intermediate
+  commits when cheap; otherwise treat intermediate compilability as
+  best-effort).
 - Confirm `git diff <pre-reorg-sha>..HEAD` is empty so the final committed tree
   is byte-for-byte identical to the verified, approved tree.
 - If the branch is already pushed and shared, keep existing commits intact and

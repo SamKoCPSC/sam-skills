@@ -70,15 +70,20 @@ visible so the user can trust the review.
   from the Test Plan are covered.
 
 #### Lens 5: Diff & Comment Hygiene
-- Flag debug logs, commented-out code, unused imports, stray TODOs, unintended
-  files, and violations of **engineering-principles** skill #13.
+- Flag debug logs, commented-out code, unused imports, stray scratch files,
+  stray TODOs, unintended files, and violations of **engineering-principles**
+  skill #13.
 
 ### 3. Triage Into Visible Buckets
 Every finding must cite `file:line`, explain concrete impact, and belong to
 exactly one bucket:
 
 - **Must Fix**: Proven or high-confidence bug, security/auth flaw, regression,
-  broken contract, missing required behavior, or clear scope/bloat violation.
+  broken contract, missing required behavior, clear scope/bloat violation, or
+  Lens 5 hygiene leftovers (debug logs, commented-out code, unused imports,
+  stray scratch/unintended files, or clear **engineering-principles** skill #13
+  violations — especially during scoped re-reviews where **fd-simplify** did
+  not re-run).
 - **Worth Considering**: Real tradeoff, maintainability improvement, or
   non-blocking edge case for human judgment.
 - **Dismissed**: Candidates examined and ruled out, with a one-line reason why.
