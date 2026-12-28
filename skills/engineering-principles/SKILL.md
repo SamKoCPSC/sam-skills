@@ -86,3 +86,8 @@ whenever a principle applies, name the concrete decision it changed.
 - **Trigger**: Writing new code, simplifying a diff, or deciding whether to add or remove a comment.
 - **Rule**: When diff size and readability trade off, follow this exact order: (1) **smaller diff first** — never reshape or rename untouched pre-existing code just for aesthetics; (2) **clearer code when it does not grow the diff** — on changed hunks and newly added symbols, prefer flat control flow, clear names, and minimal scope over comments; (3) **short comment as fallback** — strip comments that narrate obvious mechanics, and add a brief explanatory comment only for non-obvious invariants or when keeping the diff small leaves behavior unclear.
 - **Decision test**: Did you keep the diff minimal, clarify code where free, and reserve comments strictly for non-obvious gaps or invariants?
+
+### 14. Plain, Concrete Prose
+- **Trigger**: Writing or editing user-facing copy (toasts, notifications, error messages, empty states, form hints, UI descriptions, CLI output), logs, docs, commit messages, or PR descriptions.
+- **Rule**: State what happened and what to do next in plain, active-voice wording rather than vague placeholders (*"An unexpected error occurred"*, *"Something went wrong"*), while keeping secrets, auth details, and raw stack traces out of end-user errors. Cut AI-writing tells — puffery (*leverage*, *utilize*, *robust*, *seamlessly*, *effortlessly*), *"not just X, but Y"* framing, filler conclusions, and decorative emojis (unless the app's existing UI uses them). Match the codebase's established tone and terminology.
+- **Decision test**: Does each message name the concrete cause, action, or next step in plain words without AI filler or leaked internals?

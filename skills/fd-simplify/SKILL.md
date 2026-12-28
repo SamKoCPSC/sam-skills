@@ -39,9 +39,10 @@ The agent that wrote the code is the worst at spotting its own over-engineering:
 
 ## Hard Constraints
 
-1. **Follow Principle #13**: Apply **engineering-principles** skill #13
+1. **Follow Principles #13 & #14**: Apply **engineering-principles** skill #13
    (*Minimal Diff, Clear Code* — smaller diff first, clearer code when it does
-   not grow the diff, short comment only as fallback) and #2/#3.
+   not grow the diff, short comment only as fallback), #14 (*Plain, Concrete
+   Prose*), and #2/#3.
 2. **Changed hunks & newly added symbols only**: Scope strictly to the **changed
    hunks plus symbols/files added by the feature** within
    `<feature-start-sha>..HEAD` (plus unstaged feature paths), excluding any
@@ -49,7 +50,10 @@ The agent that wrote the code is the worst at spotting its own over-engineering:
    off-limits even inside a touched file. Fall back to `<base>...HEAD` or
    explicitly named files only when invoked standalone.
 3. **Strictly behavior-preserving**: Change zero public contracts, observable
-   behaviors, or error semantics. When inlining an unnecessary wrapper, updating
+   behaviors, or error semantics (tightening sloppy prose in touched
+   user-facing copy, logs, or docs per **engineering-principles** skill #14 is
+   allowed only when no contract, localization key, or test assertion depends on
+   exact wording). When inlining an unnecessary wrapper, updating
    test imports or call targets is allowed **only** while behavioral assertions
    stay identical; never weaken or alter assertions. If an edit breaks an
    assertion, revert it.
@@ -81,6 +85,17 @@ Within changed hunks and newly added symbols only:
 - **Delete redundant checks & dead paths**: Remove unused branches or defensive
   re-validation already enforced at system boundaries (see
   **engineering-principles** skill #6).
+- **Strip code-deslop tells**: Remove no-op `try/catch` blocks
+  (catch-and-rethrow with no added context) and unnecessary type casts
+  (`as any`, redundant assertions). If a `try/catch` silently swallows errors
+  into a fallback value, do not alter error semantics here — list it under
+  `Follow-ups` in the Simplification Summary.
+- **Deslop touched copy & docs**: Tighten sloppy user-facing copy (toasts,
+  notifications, error messages, descriptions, CLI output), logs, and touched
+  docs per **engineering-principles** skill #14 when no contract, localization
+  key, or test assertion locks the exact wording. If sloppy copy is locked by
+  an assertion or contract, leave it unchanged and list it under `Follow-ups`
+  rather than modifying assertions.
 - **Clean up hygiene leftovers**: Remove debug logs (`console.log`, `print`,
   temporary timers), commented-out code, unused imports, stray scratch files,
   accidental out-of-scope edits introduced by the feature, and redundant
@@ -105,5 +120,6 @@ Within changed hunks and newly added symbols only:
 - `<file>` — <what was simplified/cleaned up and why it improves clarity or shrinks the diff>
 - Net diff impact: <e.g., "-18 lines across 2 files">
 - Verification: `<test/check command>` -> Passed (or `Unverified (<reason>)`)
+- Follow-ups: <error-swallowing handlers or assertion-locked sloppy copy left untouched, or "None">
 - Commit: `<sha> wip: simplify` (or `None — no edits needed` / `opt-out`)
 ```

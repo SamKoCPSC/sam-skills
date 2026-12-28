@@ -50,11 +50,11 @@ bypass `feature-dev` gates on broad "implement feature X" prompts.
 | Skill | Role | Purpose |
 | :---- | :--- | :------ |
 | [`feature-dev`](./skills/feature-dev/SKILL.md) | Orchestrator | End-to-end 4-phase checkpoint-driven TDD workflow, [checkpoint gates](./skills/feature-dev/references/checkpoints.md), and [backtrack transitions](./skills/feature-dev/references/transitions.md). |
-| [`engineering-principles`](./skills/engineering-principles/SKILL.md) | Principles | Single authoritative home for 13 actionable principles (including Friction Rule and Minimal Diff, Clear Code). |
+| [`engineering-principles`](./skills/engineering-principles/SKILL.md) | Principles | Single authoritative home for 14 actionable principles (including Friction Rule, Minimal Diff/Clear Code, and Plain, Concrete Prose). |
 | [`fd-investigate`](./skills/fd-investigate/SKILL.md) | Phase 1 | Strictly read-only codebase trace, conventions/test-setup lookup, and blast-radius mapping. |
 | [`fd-design`](./skills/fd-design/SKILL.md) | Phase 2 | Caller-first architecture, 2-option tradeoff comparison (with optional independent alternative subagent for high-stakes designs), edge cases, upfront TDD test plan, and verification plan. |
 | [`fd-tdd`](./skills/fd-tdd/SKILL.md) | Phase 3a | Vertical Red -> Green -> Refactor implementation with green WIP commits per unit and `Live-Verified` carve-outs for pure visual/CSS work. |
-| [`fd-simplify`](./skills/fd-simplify/SKILL.md) | Phase 3b | Fresh-subagent behavior-preserving simplification, readability, and hygiene cleanup scoped to changed hunks and newly added symbols. |
+| [`fd-simplify`](./skills/fd-simplify/SKILL.md) | Phase 3b | Fresh-subagent behavior-preserving simplification, readability, deslop, and hygiene cleanup scoped to changed hunks and newly added symbols. |
 | [`fd-verify`](./skills/fd-verify/SKILL.md) | Phase 3c | Fresh source-read-only verifier subagent proving real behavior across touched surfaces, with a [full-stack verification checklist](./skills/fd-verify/references/fullstack-verification.md) and [visual proof guide](./skills/fd-verify/references/visual-proof.md) (screenshots/video + before/after). |
 | [`fd-review`](./skills/fd-review/SKILL.md) | Phase 3d | Skeptical adversarial self-review (separate fresh subagent), scoped re-review on fixes, and `Must Fix` / `Worth Considering` / `Dismissed` triage. |
 | [`fd-ship`](./skills/fd-ship/SKILL.md) | Phase 4 | Read-only hygiene gate (no source edits post-approval), consolidation of local WIP commits into atomic commits, packaging verified visual proof, and PR handoff. |
