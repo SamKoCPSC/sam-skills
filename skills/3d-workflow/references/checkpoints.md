@@ -108,15 +108,23 @@ budgets conflict with the approved Phase 1 concept or Asset Contract (see
       concept against the final renders/live screenshots and audited geometry,
       rendering efficiency, and integration code; all `Must Fix` findings fixed,
       re-verified, and covered by a scoped re-review.
+- [ ] If the optional PR Review Loop is active per
+      [pr-review-loop.md](./pr-review-loop.md): every PR thread and review-body
+      finding has a builder reply, every `Must Fix` thread/item is resolved or
+      confirmed resolved by **3d-review**, and the latest **3d-verify** PR
+      comment reflects the final pushed `HEAD`.
 - [ ] All Pre-Flight off-limits git files remain untouched and no temporary render
       PNGs or scratch files live inside the git working tree.
 
 ### Assembly
-Present the following blocks in order, then stop and ask for approval before
-Phase 6 (Ship / Handoff):
+Present the following blocks in order (and post the signed Checkpoint 3 summary
+comment on the PR when the PR Review Loop is active, linking the PR alongside
+visual proof in chat), then stop and ask for approval before Phase 6 (Ship /
+Handoff):
 1. **Asset & Integration Summary**: concise bullets, delivered asset/script
    paths, final measured metrics vs. Asset Contract budgets (triangles, draw
-   calls, GPU VRAM, GLB size), and any `Unverified` native-target items.
+   calls, GPU VRAM, GLB size), PR link if open, and any `Unverified`
+   native-target items.
 2. **Concept vs. Final Proof**: present/embed the approved Phase 1 concept
    image(s) alongside the final multi-view Blender renders and live web/app
    screenshots (or video) with clear labels and artifact paths.
@@ -124,5 +132,5 @@ Phase 6 (Ship / Handoff):
 4. **3d-review** 3D Review Report (including scoped re-review result if
    `Must Fix` edits were made).
 
-> Reply to approve **Phase 6: Ship / Handoff**, or request visual, modeling, or
-> integration changes first.
+> Reply (in chat or on the PR) to approve **Phase 6: Ship / Handoff**, or
+> request visual, modeling, or integration changes first.

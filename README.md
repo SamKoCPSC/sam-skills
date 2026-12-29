@@ -80,8 +80,9 @@ Phase 2: 30% Blockout (3d-blender + 3d-verify) ── headless bpy silhouette + 
 Phase 3: 60% Asset Detail (3d-blender)         ── efficient geometry, UVs, glTF-safe PBR, animations
   ▼
 Phase 4: 90% Export & Integrate (3d-web-integrate) ── baseline .glb -> loader-safe opt -> Web/Native
+  │                                                   └─ optional PR open (repo-backed projects)
   ▼
-Phase 5: Verify & Review (separate fresh subagents)
+Phase 5: Verify & Review (separate fresh subagents; signed PR comments when PR is open)
   ├── 5a. Verify (3d-verify)  ── blender_audit.py, glb_audit.py, multi-view renders, live browser QA
   └── 5b. Review (3d-review)  ── Concept vs. Final fidelity + geometry/rendering efficiency audit
   ├─▶ [Checkpoint 3: Approve concept vs. final proof, 3D ledger & review report]
@@ -91,7 +92,7 @@ Phase 6: Ship / Handoff (fd-ship in code repos, or verified asset handoff)
 
 | Skill | Role | Purpose |
 | :---- | :--- | :------ |
-| [`3d-workflow`](./skills/3d-workflow/SKILL.md) | Orchestrator | End-to-end 6-phase checkpoint-driven 3D workflow, [checkpoint gates](./skills/3d-workflow/references/checkpoints.md), and [backtrack transitions](./skills/3d-workflow/references/transitions.md). |
+| [`3d-workflow`](./skills/3d-workflow/SKILL.md) | Orchestrator | End-to-end 6-phase checkpoint-driven 3D workflow, [checkpoint gates](./skills/3d-workflow/references/checkpoints.md), [optional PR review loop](./skills/3d-workflow/references/pr-review-loop.md), and [backtrack transitions](./skills/3d-workflow/references/transitions.md). |
 | [`3d-concept`](./skills/3d-concept/SKILL.md) | Phase 1 | Iterative 2D concept design loop (zero geometry edits) and locked Asset Contract (dimensions, pivots, interactive nodes/clips, budgets). |
 | [`3d-blender`](./skills/3d-blender/SKILL.md) | Phases 2–3 | Headless-first reproducible `bpy` + Cycles CPU authoring, efficient geometry rules, glTF-safe PBR materials, and [Blender-to-glTF gotchas](./skills/3d-blender/references/blender-gltf-gotchas.md). |
 | [`3d-web-integrate`](./skills/3d-web-integrate/SKILL.md) | Phase 4 | Conservative `.glb` export, loader-matched `gltf-transform` optimization, efficient Three.js/R3F/WebGL integration, and [native target conventions](./skills/3d-web-integrate/references/native-targets.md). |
@@ -136,6 +137,7 @@ sam-skills/
     │   ├── SKILL.md
     │   └── references/
     │       ├── checkpoints.md
+    │       ├── pr-review-loop.md
     │       └── transitions.md
     ├── 3d-concept/SKILL.md
     ├── 3d-blender/

@@ -62,15 +62,19 @@ Before Phase 1:
   - Check Blender availability (`which blender`, `blender --version`), Node/CLI
     tools (`gltf-transform`, `gltf_validator`), and whether running headless
     (Linux cloud VM) or locally (GPU / Blender MCP).
-  - If inside a git repository, check `git status --porcelain` and current/base
-    branch. If the tree is dirty, ask whether to stash, commit, or record
-    pre-existing dirty paths as **off-limits** (matching **feature-dev** skill
-    Pre-Flight). Record `<feature-start-sha>` once on the working branch.
+  - If inside a git repository, check `git status --porcelain`, current/base
+    branch, and remote/`gh` access (note whether the optional GitHub PR Review
+    Loop per [references/pr-review-loop.md](./references/pr-review-loop.md)
+    will run after Phase 4, or local-only fallback if outside git, offline, or
+    avoiding early binary pushes). If the tree is dirty, ask whether to stash,
+    commit, or record pre-existing dirty paths as **off-limits** (matching
+    **feature-dev** skill Pre-Flight). Record `<feature-start-sha>` once on the
+    working branch.
 - Initialize the visible phase checklist:
   1. Phase 1: Concept & Asset Contract (`3d-concept`) -> Checkpoint 1 (iterative loop)
   2. Phase 2: Blockout & Silhouette — 30% Gate (`3d-blender` + `3d-verify`) -> Smart Checkpoint 2
   3. Phase 3: Modeling, UVs, PBR & Animation — 60% Gate (`3d-blender`)
-  4. Phase 4: Export, Optimization & App Integration — 90% Gate (`3d-web-integrate`)
+  4. Phase 4: Export, Optimization & App Integration — 90% Gate (`3d-web-integrate`) -> optional PR open
   5. Phase 5: Independent Verify (`3d-verify`) & Concept/Efficiency Review (`3d-review`) -> Checkpoint 3
   6. Phase 6: Ship / Handoff (`fd-ship` in code repos, or verified artifact handoff)
 
@@ -78,8 +82,9 @@ Before Phase 1:
 
 Read [references/checkpoints.md](./references/checkpoints.md) for exit gates,
 Checkpoint 1 iteration loop, Smart Checkpoint 2 criteria, Checkpoint 2b delta,
-and Checkpoint 3 assembly, and [references/transitions.md](./references/transitions.md)
-for backtrack paths.
+and Checkpoint 3 assembly, [references/transitions.md](./references/transitions.md)
+for backtrack paths, and [references/pr-review-loop.md](./references/pr-review-loop.md)
+for the optional GitHub PR Review Loop.
 
 ### Phase 1: Concept Design & Asset Contract
 - Follow the **3d-concept** skill (zero `.blend` or app code edits).
@@ -107,28 +112,35 @@ for backtrack paths.
   read it back with `glb_audit.py`, apply optional `gltf-transform` compression
   only when target loaders match, and wire the asset into the web or native
   scene with sensible rendering techniques and resource disposal.
+- **Optional PR open (when PR Review Loop is active)**: Run the pre-push safety
+  gate, push, and open the ready-for-review PR per
+  [references/pr-review-loop.md](./references/pr-review-loop.md) so Phase 5
+  feedback runs as signed PR comments and threads. Otherwise keep Phase 5
+  reports local in-session and open the PR in Phase 6.
 
 ### Phase 5: Independent Verify & Concept/Efficiency Review
 - **5a. Verify (`3d-verify`)**: Delegate to a **fresh verifier subagent** when
   supported (source-read-only on `.blend`/scripts/app code, with command and
   browser execution) to run the 90% Blender/GLB audits, render final multi-view
-  views, and execute live web/app checks. Route failures per
+  views, and execute live web/app checks (posting its signed ledger on the PR
+  when open). Route failures per
   [references/transitions.md](./references/transitions.md).
 - **5b. Review (`3d-review`)**: Delegate to a **separate fresh read-only
   reviewer subagent** given *only* the approved Phase 1 concept image(s), the
   Asset Contract, final Blender + live app renders, deterministic audit JSON,
-  and scoped code/script diffs — never builder rationalizations. Route any
-  `Must Fix` findings per
+  scoped code/script diffs, and PR number/signature if open — never builder
+  rationalizations (posting signed inline findings when a PR is open). Route
+  any `Must Fix` findings per
   [references/transitions.md](./references/transitions.md).
 - **STOP at Checkpoint 3** per
   [references/checkpoints.md](./references/checkpoints.md) before shipping.
 
 ### Phase 6: Ship / Handoff
 - **Inside a git software repository**: Follow the **fd-ship** skill (read-only
-  hygiene gate, consolidating unpushed local commits or keeping an already-open
-  PR intact for squash-merge, visual proof handoff, and opening/finalizing the
-  PR). Opening the PR here after Checkpoint 3 avoids pushing intermediate
-  `.blend`/`.glb` binary revisions during fix loops. Keep temp multi-view
+  hygiene gate, finalizing an already-open PR with squash-merge advice — or
+  consolidating unpushed local commits and opening the PR in local-only mode —
+  and visual proof handoff). On hygiene leftovers, stop and route back per
+  [references/transitions.md](./references/transitions.md). Keep temp multi-view
   renders and concept scratch PNGs out of git unless explicitly requested. If
   this 3D work is part of a broader app feature with non-3D code changes, run
   **fd-review** on the non-3D feature diff alongside **3d-review**.
@@ -143,4 +155,4 @@ for backtrack paths.
   30/60/90 audits, **3d-verify**, and **3d-review**.
 - Never overwrite an existing user `.blend` or production asset destructively
   without backing up or working on a versioned/git-tracked branch, and never
-  push or deploy without confirmation.
+  force-push, merge, or deploy without confirmation.

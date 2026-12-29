@@ -26,10 +26,17 @@ Phase 1 concept(s) and challenge wasteful geometry or rendering techniques.
    - The locked Asset Contract,
    - Final Blender multi-view renders and live web/app screenshots,
    - Deterministic `blender_audit.py` / `glb_audit.py` JSON outputs,
-   - Scoped `bpy` and app integration diffs (excluding off-limits git files).
+   - Scoped `bpy` and app integration diffs (excluding off-limits git files),
+   - The PR number (if open) and its signature (`— 3d-review (agent)`).
    Never pass the builder's rationalizations or excuses.
 3. **No fabricated nitpicks**: "No `Must Fix` findings" is a valid result. Do
    not invent style churn to look thorough.
+4. **Post on the PR when one is open**: Post the report as one signed review
+   (`event: COMMENT`, per the **3d-workflow** skill's PR review loop reference):
+   put `Must Fix` and `Worth Considering` findings on `bpy` script or app diff
+   lines as inline comments starting with their bold bucket, and put visual
+   Concept-vs-Final, binary-asset, out-of-diff, and `Dismissed` findings in the
+   review body. Without a PR, return the same report.
 
 ## Review Procedure
 
@@ -38,7 +45,9 @@ Phase 1 concept(s) and challenge wasteful geometry or rendering techniques.
   concept(s), Asset Contract, final renders, and scoped diffs.
 - **Scoped re-review**: When auditing fixes after prior `Must Fix` findings,
   inspect the fix diff, refreshed renders, and updated audit JSON to confirm
-  each root cause is resolved without regressions.
+  each root cause is resolved without regressions. On a PR, read the builder's
+  reply on each of your threads: resolve it when the fix or rationale holds up,
+  otherwise reply and leave it open.
 
 ### 2. Audit Four Mandatory Lenses
 

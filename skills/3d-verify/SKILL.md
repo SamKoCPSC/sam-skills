@@ -33,8 +33,14 @@ topology, UVs, VRAM, draw calls, or export integrity.
   2. Paths to the `.blend`, exported `.glb` (or `.usdz`/`.fbx`), and app dev
      server / URL,
   3. Any pre-edit "Before" screenshot paths and capture context (when updating
-     an existing scene), plus any Pre-Flight off-limits git paths.
+     an existing scene), plus any Pre-Flight off-limits git paths,
+  4. The PR number (if open) and its signature (`— 3d-verify (agent)`).
   Never pass builder rationalizations or claims that checks already passed.
+- **Post the ledger on the PR when one is open**: Post the signed 3D
+  Verification Ledger as a top-level PR comment (a new comment per
+  re-verification round) per the **3d-workflow** skill's PR review loop
+  reference. Reference visual proof by label or hosted URLs only (never broken
+  local paths) and return local capture paths to the caller for chat.
 
 ## Bundled Deterministic Scripts
 
