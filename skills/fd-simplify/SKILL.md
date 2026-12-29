@@ -50,13 +50,13 @@ The agent that wrote the code is the worst at spotting its own over-engineering:
    off-limits even inside a touched file. Fall back to `<base>...HEAD` or
    explicitly named files only when invoked standalone.
 3. **Strictly behavior-preserving**: Change zero public contracts, observable
-   behaviors, or error semantics (tightening sloppy prose in touched
-   user-facing copy, logs, or docs per **engineering-principles** skill #14 is
-   allowed only when no contract, localization key, or test assertion depends on
-   exact wording). When inlining an unnecessary wrapper, updating
-   test imports or call targets is allowed **only** while behavioral assertions
-   stay identical; never weaken or alter assertions. If an edit breaks an
-   assertion, revert it.
+   behaviors, or error semantics (tightening sloppy prose per
+   **engineering-principles** skill #14 is allowed **only** on newly added UI
+   copy or newly added docs that are not specified verbatim in the approved
+   Design Spec and not locked by a contract, localization key, or test
+   assertion). When inlining an unnecessary wrapper, updating test imports or
+   call targets is allowed **only** while behavioral assertions stay identical;
+   never weaken or alter assertions. If an edit breaks an assertion, revert it.
 4. **Clarity over cleverness**: Never compress clear multi-line logic into
    dense one-liners or extract speculative helpers.
 5. **"No simplification needed" is a valid result**: If the diff is already
@@ -85,17 +85,20 @@ Within changed hunks and newly added symbols only:
 - **Delete redundant checks & dead paths**: Remove unused branches or defensive
   re-validation already enforced at system boundaries (see
   **engineering-principles** skill #6).
-- **Strip code-deslop tells**: Remove no-op `try/catch` blocks
-  (catch-and-rethrow with no added context) and unnecessary type casts
-  (`as any`, redundant assertions). If a `try/catch` silently swallows errors
-  into a fallback value, do not alter error semantics here — list it under
-  `Follow-ups` in the Simplification Summary.
-- **Deslop touched copy & docs**: Tighten sloppy user-facing copy (toasts,
-  notifications, error messages, descriptions, CLI output), logs, and touched
-  docs per **engineering-principles** skill #14 when no contract, localization
-  key, or test assertion locks the exact wording. If sloppy copy is locked by
-  an assertion or contract, leave it unchanged and list it under `Follow-ups`
-  rather than modifying assertions.
+- **Strip code-deslop tells**: Remove truly no-op `try/catch` blocks
+  (catch-and-rethrow with no added context **only** when no broader or later
+  handler would otherwise catch the error) and redundant type casts (**only**
+  when typecheck still passes without the cast). Leave non-redundant casts
+  (such as `as any` masking a type error) and error-swallowing `try/catch`
+  fallbacks untouched — list them under `Follow-ups` in the Simplification
+  Summary so **fd-review** can judge whether they hide a defect.
+- **Deslop newly added UI copy & docs**: Tighten sloppy prose in newly added
+  UI copy (toasts, notifications, empty states, form hints, descriptions) and
+  newly added docs per **engineering-principles** skill #14 **only** when not
+  specified verbatim in the approved Design Spec and not locked by a contract,
+  localization key, or test assertion. Treat logs, CLI output, API error
+  messages, and spec-/contract-/test-locked copy as off-limits here — leave
+  them unchanged and list any sloppy wording under `Follow-ups`.
 - **Clean up hygiene leftovers**: Remove debug logs (`console.log`, `print`,
   temporary timers), commented-out code, unused imports, stray scratch files,
   accidental out-of-scope edits introduced by the feature, and redundant
@@ -120,6 +123,6 @@ Within changed hunks and newly added symbols only:
 - `<file>` — <what was simplified/cleaned up and why it improves clarity or shrinks the diff>
 - Net diff impact: <e.g., "-18 lines across 2 files">
 - Verification: `<test/check command>` -> Passed (or `Unverified (<reason>)`)
-- Follow-ups: <error-swallowing handlers or assertion-locked sloppy copy left untouched, or "None">
+- Follow-ups: <non-redundant casts, error-swallowing handlers, or off-limits/locked sloppy copy left untouched, or "None">
 - Commit: `<sha> wip: simplify` (or `None — no edits needed` / `opt-out`)
 ```
