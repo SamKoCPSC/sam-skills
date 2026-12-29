@@ -3,7 +3,7 @@ name: fd-ship
 description: >-
   Prepare verified, approved feature work for delivery without editing source
   code: run a read-only hygiene gate, reorganize local WIP commits into clean
-  atomic commits, package verified visual proof, and push or open an
+  atomic commits, package verified visual proof, and push and open an
   evidence-backed Pull Request. Use when invoked by feature-dev or when the
   user explicitly asks to clean up commits and ship a branch (do not trigger on
   general "build/implement feature" requests — route those to feature-dev).
@@ -80,13 +80,18 @@ never inspecting or touching Pre-Flight off-limits files:
 ### 4. Sync, Push & Open PR (or Local Handoff)
 - Check whether the branch is behind the base branch and note if a rebase is
   needed (ask before rebasing already-pushed shared branches).
-- If opening a Pull Request (and remote/CLI access is available):
+- **Open a PR by default**: Checkpoint 3 approval already covers pushing the
+  feature branch and opening a PR, so do not stop to ask again. When a remote
+  and CLI access are available:
   - Push the branch (`git push -u origin <branch>`).
-  - Open the PR (e.g., `gh pr create`) using the template below, writing plain,
-    concrete prose per **engineering-principles** skill #14.
-- If the user prefers not to open a PR yet (or remote push is unavailable),
-  leave the branch cleanly committed locally and report the exact branch name,
-  commit list, and push command.
+  - Open the PR against the base branch (e.g., `gh pr create --base <base>`)
+    using the template below, writing plain, concrete prose per
+    **engineering-principles** skill #14. Open it as a draft only if the user
+    asked for one.
+- Fall back to a local handoff **only** if the user declined a PR, or the push
+  or PR creation fails (no remote, no CLI auth). Leave the branch cleanly
+  committed locally and report the exact blocker, branch name, commit list, and
+  push command.
 
 ## Output Format (PR Template & Final Report)
 

@@ -98,4 +98,4 @@ Present the following blocks in order, then stop and ask for approval before Pha
 3. **fd-verify** Verification Ledger (including presented/embedded visual proof and before/after pairs when applicable).
 4. **fd-review** Self-Review Report (including scoped re-review outcome if `Must Fix` edits were made).
 
-> Reply to approve **Phase 4: Ship** (read-only hygiene gate, clean atomic commits, and PR/branch handoff), or request changes first.
+> Reply to approve **Phase 4: Ship** (read-only hygiene gate, clean atomic commits, push, and open a PR), or request changes first. Say so if you want a draft PR or prefer to keep the branch local.

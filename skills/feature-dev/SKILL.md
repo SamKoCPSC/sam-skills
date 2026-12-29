@@ -134,7 +134,8 @@ Smart Checkpoint 1 criteria, Checkpoint 2b format, and checkpoint assembly, and
 ### Phase 4: Ship
 - Follow the **fd-ship** skill (strictly **read-only for source code**): run
   the hygiene gate, consolidate local WIP commits, package Phase 3 visual
-  proof, and push/open a PR (or hand off locally). On hygiene leftovers, stop
+  proof, then push and open a PR (local handoff only if the user declined a PR
+  or the push fails). On hygiene leftovers, stop
   and route back per [references/transitions.md](./references/transitions.md).
 
 ## Mode Overrides
