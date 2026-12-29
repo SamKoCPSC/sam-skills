@@ -59,42 +59,98 @@ bypass `feature-dev` gates on broad "implement feature X" prompts.
 | [`fd-review`](./skills/fd-review/SKILL.md) | Phase 3d | Skeptical adversarial self-review (separate fresh subagent), scoped re-review on fixes, and `Must Fix` / `Worth Considering` / `Dismissed` triage. |
 | [`fd-ship`](./skills/fd-ship/SKILL.md) | Phase 4 | Read-only hygiene gate (no source edits post-approval), consolidation of local WIP commits into atomic commits, packaging verified visual proof, and PR handoff. |
 
+## 3D Modeling & Interactive Scene Workflow
+
+The `3d-workflow` skill orchestrates **cloud-first, local-compatible** Blender
+3D asset creation and interactive scene integration for web (Three.js / React
+Three Fiber / Babylon / `<model-viewer>`) and native apps (Unity / Unreal /
+Godot / Apple RealityKit):
+
+```text
+Request -> Pre-Flight (detect cloud/local Blender, target runtime, git state)
+  │
+  ▼
+Phase 1: Concept & Contract (3d-concept)       ── 2–3 visual directions -> refine until approved
+  ├─▶ [Checkpoint 1: Approve visual concept & Asset Contract (scale, nodes, budgets)]
+  ▼
+Phase 2: 30% Blockout (3d-blender + 3d-verify) ── headless bpy silhouette + clay multi-view renders
+  ├─▶ [Smart Checkpoint 2: pause on complex hero assets or concept silhouette drift]
+  ▼
+Phase 3: 60% Asset Detail (3d-blender)         ── efficient geometry, UVs, glTF-safe PBR, animations
+  ▼
+Phase 4: 90% Export & Integrate (3d-web-integrate) ── baseline .glb -> loader-safe opt -> Web/Native
+  ▼
+Phase 5: Verify & Review (separate fresh subagents)
+  ├── 5a. Verify (3d-verify)  ── blender_audit.py, glb_audit.py, multi-view renders, live browser QA
+  └── 5b. Review (3d-review)  ── Concept vs. Final fidelity + geometry/rendering efficiency audit
+  ├─▶ [Checkpoint 3: Approve concept vs. final proof, 3D ledger & review report]
+  ▼
+Phase 6: Ship / Handoff (fd-ship in code repos, or verified asset handoff)
+```
+
+| Skill | Role | Purpose |
+| :---- | :--- | :------ |
+| [`3d-workflow`](./skills/3d-workflow/SKILL.md) | Orchestrator | End-to-end 6-phase checkpoint-driven 3D workflow, [checkpoint gates](./skills/3d-workflow/references/checkpoints.md), and [backtrack transitions](./skills/3d-workflow/references/transitions.md). |
+| [`3d-concept`](./skills/3d-concept/SKILL.md) | Phase 1 | Iterative 2D concept design loop (zero geometry edits) and locked Asset Contract (dimensions, pivots, interactive nodes/clips, budgets). |
+| [`3d-blender`](./skills/3d-blender/SKILL.md) | Phases 2–3 | Headless-first reproducible `bpy` + Cycles CPU authoring, efficient geometry rules, glTF-safe PBR materials, and [Blender-to-glTF gotchas](./skills/3d-blender/references/blender-gltf-gotchas.md). |
+| [`3d-web-integrate`](./skills/3d-web-integrate/SKILL.md) | Phase 4 | Conservative `.glb` export, loader-matched `gltf-transform` optimization, efficient Three.js/R3F/WebGL integration, and [native target conventions](./skills/3d-web-integrate/references/native-targets.md). |
+| [`3d-verify`](./skills/3d-verify/SKILL.md) | Phase 5a | Fresh verifier subagent running bundled `blender_audit.py`, `blender_render_views.py`, and pure-Python `glb_audit.py` plus live browser QA. |
+| [`3d-review`](./skills/3d-review/SKILL.md) | Phase 5b | Separate fresh read-only reviewer comparing final renders against approved concepts and auditing geometry/rendering efficiency and integration code. |
+
 ## Repository Layout
 
 ```text
 sam-skills/
 ├── .github/
 │   └── workflows/
-│       └── validate.yml            # CI check running validate_skills.py
+│       └── validate.yml            # CI check running validate_skills.py + unittest
 ├── plugin.json                     # Native Antigravity plugin manifest
 ├── README.md
 ├── scripts/
-│   └── validate_skills.py          # Zero-dependency manifest, link & cross-ref validator
+│   └── validate_skills.py          # Manifest, link, cross-ref & script syntax validator
+├── tests/
+│   ├── test_glb_audit.py           # Binary GLB fixture tests for glb_audit.py
+│   └── test_blender_scripts.py     # Gate & camera framing tests for Blender scripts
 └── skills/
+    ├── engineering-principles/
+    │   └── SKILL.md
     ├── feature-dev/
     │   ├── SKILL.md
     │   └── references/
     │       ├── checkpoints.md
     │       └── transitions.md
-    ├── engineering-principles/
-    │   └── SKILL.md
-    ├── fd-investigate/
-    │   └── SKILL.md
-    ├── fd-design/
-    │   └── SKILL.md
-    ├── fd-tdd/
-    │   └── SKILL.md
-    ├── fd-simplify/
-    │   └── SKILL.md
+    ├── fd-investigate/SKILL.md
+    ├── fd-design/SKILL.md
+    ├── fd-tdd/SKILL.md
+    ├── fd-simplify/SKILL.md
     ├── fd-verify/
     │   ├── SKILL.md
     │   └── references/
     │       ├── fullstack-verification.md
     │       └── visual-proof.md
-    ├── fd-review/
-    │   └── SKILL.md
-    └── fd-ship/
-        └── SKILL.md
+    ├── fd-review/SKILL.md
+    ├── fd-ship/SKILL.md
+    ├── 3d-workflow/
+    │   ├── SKILL.md
+    │   └── references/
+    │       ├── checkpoints.md
+    │       └── transitions.md
+    ├── 3d-concept/SKILL.md
+    ├── 3d-blender/
+    │   ├── SKILL.md
+    │   └── references/
+    │       └── blender-gltf-gotchas.md
+    ├── 3d-web-integrate/
+    │   ├── SKILL.md
+    │   └── references/
+    │       └── native-targets.md
+    ├── 3d-verify/
+    │   ├── SKILL.md
+    │   └── scripts/
+    │       ├── blender_audit.py
+    │       ├── blender_render_views.py
+    │       └── glb_audit.py
+    └── 3d-review/SKILL.md
 ```
 
 ## Installation
@@ -153,7 +209,19 @@ done
 > Use `feature-dev` to add CSV export for filtered invoices. Keep existing PDF
 > export unchanged.
 
-**Single stage standalone:**
+**End-to-end 3D asset & interactive web scene:**
+> Use `3d-workflow` to design and build an interactive minimalist ceramic
+> speaker in Blender with a clickable volume dial and integrate it into our
+> React Three Fiber product page.
+
+**Audit an exported GLB or review against concepts standalone:**
+> Use `3d-verify` to audit `public/models/speaker.glb` against a 40k triangle,
+> 12 draw-call, and 32 MB GPU VRAM budget.
+
+> Use `3d-review` to compare these final Three.js screenshots against our
+> approved concept art and check for geometry or rendering inefficiencies.
+
+**Single software stage standalone:**
 > Use `fd-investigate` to trace how session refresh and token revocation
 > currently work. Do not edit any files.
 
@@ -177,10 +245,12 @@ done
 
 ## Extending & Validating
 
-Run the validator after adding or editing any skill (also enforced in CI):
+Run the validator and bundled script tests after adding or editing any skill
+(also enforced in CI):
 
 ```bash
 python3 scripts/validate_skills.py
+python3 -m unittest discover -s tests -v
 ```
 
 When adding future workflow skills (such as `bug-fix`, `refactor`, or
@@ -190,9 +260,10 @@ project-specific verification generators):
 2. Keep each rule and output template in **one** authoritative skill or
    reference file so copies never drift.
 3. Keep `SKILL.md` concise (~150 lines or fewer); offload long checklists and
-   templates into `references/` inside that skill's own directory so each skill
-   stays portable.
+   templates into `references/` and deterministic helpers into `scripts/` inside
+   that skill's own directory so each skill stays portable.
 4. Reuse `engineering-principles` rather than duplicating principles across
    skills.
-5. Run `python3 scripts/validate_skills.py` to check manifests, frontmatter,
-   relative links, and cross-skill references.
+5. Run `python3 scripts/validate_skills.py` and `python3 -m unittest discover -s tests -v`
+   to verify manifests, frontmatter, relative links, cross-skill references, and
+   bundled helper scripts.

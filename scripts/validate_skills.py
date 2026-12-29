@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import ast
 import json
 import re
 import sys
@@ -15,7 +16,7 @@ PLUGIN_MANIFEST = ROOT / "plugin.json"
 ALLOWED_PLUGIN_FIELDS = {"name", "author", "homepage", "repository", "disabled"}
 KEBAB_CASE_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 MD_LINK_RE = re.compile(r"\[[^\]]+\]\(([^)]+)\)")
-FD_REF_RE = re.compile(r"(?:\*\*|`)(fd-[a-z0-9-]+)(?:\*\*|`)")
+PREFIXED_SKILL_REF_RE = re.compile(r"(?:\*\*|`)((?:fd|3d)-[a-z0-9-]+)(?:\*\*|`)")
 EXPLICIT_SKILL_REF_RE = re.compile(r"(?:\*\*|`)([a-z0-9]+(?:-[a-z0-9]+)*)(?:\*\*|`)\s+skill\b")
 MAX_RECOMMENDED_LINES = 200
 
@@ -101,12 +102,24 @@ def check_links(md_path: Path, boundary_dir: Path, errors: list[str]) -> None:
 def check_cross_skill_refs(md_path: Path, valid_skills: set[str], errors: list[str]) -> int:
     content = strip_fenced_code(md_path.read_text(encoding="utf-8"))
     referenced: set[str] = set()
-    referenced.update(FD_REF_RE.findall(content))
+    referenced.update(PREFIXED_SKILL_REF_RE.findall(content))
     referenced.update(EXPLICIT_SKILL_REF_RE.findall(content))
     for ref in sorted(referenced):
         if ref not in valid_skills:
             errors.append(f"{md_path.relative_to(ROOT)}: unknown skill reference -> '{ref}'")
     return len(referenced)
+
+
+def check_python_scripts(skill_dir: Path, errors: list[str]) -> list[str]:
+    scripts: list[str] = []
+    for py_file in sorted(skill_dir.rglob("*.py")):
+        rel = py_file.relative_to(skill_dir).as_posix()
+        scripts.append(rel)
+        try:
+            ast.parse(py_file.read_text(encoding="utf-8"), filename=str(py_file))
+        except SyntaxError as exc:
+            errors.append(f"{py_file.relative_to(ROOT)}: syntax error at line {exc.lineno}: {exc.msg}")
+    return scripts
 
 
 def main() -> int:
@@ -145,6 +158,7 @@ def main() -> int:
     seen_names: set[str] = set()
     summary_rows: list[str] = []
     skill_md_files: list[Path] = []
+    total_scripts = 0
 
     for skill_dir in skill_dirs:
         skill_md = skill_dir / "SKILL.md"
@@ -189,9 +203,17 @@ def main() -> int:
             check_links(md_file, skill_dir, errors)
             skill_md_files.append(md_file)
 
+        scripts = check_python_scripts(skill_dir, errors)
+        total_scripts += len(scripts)
+
         refs = sorted(p.relative_to(skill_dir).as_posix() for p in skill_dir.rglob("*.md") if p != skill_md)
-        ref_note = f", refs: {', '.join(refs)}" if refs else ""
-        summary_rows.append(f"  - {name} ({line_count} lines{ref_note})")
+        extras: list[str] = []
+        if refs:
+            extras.append(f"refs: {', '.join(refs)}")
+        if scripts:
+            extras.append(f"scripts: {', '.join(scripts)}")
+        extra_note = f", {'; '.join(extras)}" if extras else ""
+        summary_rows.append(f"  - {name} ({line_count} lines{extra_note})")
 
     total_cross_refs = 0
     for md_file in skill_md_files:
@@ -199,7 +221,10 @@ def main() -> int:
     if readme.exists():
         total_cross_refs += check_cross_skill_refs(readme, seen_names, errors)
 
-    print(f"Validated {len(skill_dirs)} skills and {total_cross_refs} cross-skill references in {ROOT.name}:")
+    print(
+        f"Validated {len(skill_dirs)} skills, {total_cross_refs} cross-skill references, "
+        f"and {total_scripts} bundled scripts in {ROOT.name}:"
+    )
     for row in summary_rows:
         print(row)
 
