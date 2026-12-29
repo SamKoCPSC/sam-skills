@@ -46,7 +46,7 @@ Present the **fd-investigate** skill's Understanding Brief verbatim, then ask:
 2. Present the **fd-design** Design Spec verbatim.
 3. If any planned files overlap Pre-Flight off-limits dirty paths, list those overlapping files explicitly and ask the user to stash or commit them before Phase 3. After the user stashes or commits, re-run `git status --porcelain` and refresh the off-limits list.
 4. Stop and ask:
-   > Reply to approve or adjust this design and test plan before I start **Phase 3: Implement (TDD), Simplify, Verify & Review**.
+   > Reply to approve or adjust this design and test plan before I start **Phase 3: Implement (TDD), Simplify, Verify & Review**. Once tests pass, I'll push the branch and open a ready-for-review PR for the review loop. Say so if you want a draft PR or prefer to keep everything local.
 
 ---
 
@@ -90,12 +90,13 @@ verification, or Checkpoint 3 feedback exposes a flaw in the approved design.
 - [ ] Any `Suspected Design Flaws` flagged by **fd-verify** were either routed through Checkpoint 2b or surfaced verbatim in Change Summary with rationale for treating them as localized bugs.
 - [ ] **fd-review** completed on the scoped feature diff (`<feature-start-sha>..HEAD` plus feature paths); all `Must Fix` findings fixed, re-verified, and covered by a scoped re-review on the fix diff.
 - [ ] No unintended edits outside approved scope, and all Pre-Flight off-limits files remain untouched.
+- [ ] PR loop (unless in local fallback): every PR thread has a signed implementor reply, every `Must Fix` thread is resolved by **fd-review**, and the latest **fd-verify** ledger comment matches the final pushed head (see [pr-review-loop.md](./pr-review-loop.md)).
 
 ### Assembly
-Present the following blocks in order, then stop and ask for approval before Phase 4 (`fd-ship`):
-1. **Change Summary**: concise bullets, `git diff --stat <feature-start-sha>..HEAD` (plus any unstaged feature paths, excluding off-limits files), WIP commit list, concise **fd-simplify** note (or "No simplification needed"), any design deviations (`None` if exact), and any verifier `Suspected Design Flaws` treated as localized bugs (verbatim flag + rationale).
+Present the following blocks in order (and post them as a signed PR comment when a PR is open), then stop and ask for approval before Phase 4 (`fd-ship`):
+1. **Change Summary**: PR link, concise bullets, `git diff --stat <feature-start-sha>..HEAD` (plus any unstaged feature paths, excluding off-limits files), WIP commit list, concise **fd-simplify** note (suggestions applied or pushed back, or "No simplification needed"), any design deviations (`None` if exact), and any verifier `Suspected Design Flaws` treated as localized bugs (verbatim flag + rationale).
 2. **fd-tdd** TDD Execution Summary.
 3. **fd-verify** Verification Ledger (including presented/embedded visual proof and before/after pairs when applicable).
 4. **fd-review** Self-Review Report (including scoped re-review outcome if `Must Fix` edits were made).
 
-> Reply to approve **Phase 4: Ship** (read-only hygiene gate, clean atomic commits, push, and open a PR), or request changes first. Say so if you want a draft PR or prefer to keep the branch local.
+> Review the PR on GitHub or reply here. Approve to run **Phase 4: Ship** (read-only hygiene gate, final PR description with verification and visual proof), or request changes first. Merging stays with you.

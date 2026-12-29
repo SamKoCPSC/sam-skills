@@ -41,11 +41,17 @@ test, and browser logs out of the primary context (see
   4. Any saved pre-edit "Before" baseline screenshot paths plus their capture
      context (URL/route, viewport, data/auth state, interaction steps) and the
      off-limits file list,
-  5. Known test, build, dev-server, or DB/CLI commands (if discovered earlier).
+  5. Known test, build, dev-server, or DB/CLI commands (if discovered earlier),
+  6. The PR number (if open) and its signature (`— fd-verify (agent)`).
   Never pass the author's claims that it already passes or author
   rationalizations.
 - **Keep it separate from `fd-simplify` and `fd-review`**: Run verification on
   its own subagent, distinct from both the simplifier and reviewer.
+- **Post the ledger on the PR when one is open**: Post the signed Verification
+  Ledger as a top-level PR comment (a new one per re-verification round), per
+  the **feature-dev** skill's PR review loop reference. Reference visual proof
+  by label (hosted URLs only, never local paths) and return the capture paths
+  to the caller for presentation in chat.
 - **Single-context fallback**: When subagents are unavailable, run the full
   Verification Plan directly with the same report-only discipline before
   applying any fixes.
@@ -137,4 +143,7 @@ For general software surfaces:
 **Suspected Design Flaws**: <concrete evidence if a failure invalidates the design, or "None">
 **Git Status Check**: `Unchanged` (before/after `git status --porcelain` match) or `<unexpected diff paths>`
 Cleanup: <processes, browsers, test data/DB rows, and fixtures cleaned up before returning, or "None started">.
+**Verified Head**: `<commit sha the checks ran against>`
+
+— fd-verify (agent)
 ```

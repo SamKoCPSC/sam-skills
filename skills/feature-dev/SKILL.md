@@ -70,7 +70,7 @@ Before Phase 1:
 - Initialize the visible phase checklist:
   1. Phase 1: Understand (`fd-investigate`) -> Smart Checkpoint 1
   2. Phase 2: Design (`fd-design`) -> Checkpoint 2
-  3. Phase 3: Implement (`fd-tdd`), Simplify (`fd-simplify`), Verify (`fd-verify`), Review (`fd-review`) -> Checkpoint 3
+  3. Phase 3: Implement (`fd-tdd`) -> open PR, Simplify (`fd-simplify`), Verify (`fd-verify`), Review (`fd-review`) -> Checkpoint 3
   4. Phase 4: Ship (`fd-ship`)
 
 ## The Four Phases
@@ -108,35 +108,37 @@ Smart Checkpoint 1 criteria, Checkpoint 2b format, and checkpoint assembly, and
 - Follow the **fd-tdd** skill for each approved unit (vertical Red -> Green ->
   Refactor + `wip: <unit>` commit unless opted out). Stay strictly within the
   approved design and never touch Pre-Flight off-limits files.
+- **Open the PR once all units are green** (pre-push safety gate, push,
+  ready-for-review PR) per
+  [references/pr-review-loop.md](./references/pr-review-loop.md). From here
+  on, 3b–3d post signed feedback on the PR; you fix, push, and reply.
 
 #### 3b. Simplify (`fd-simplify`)
 - Delegate **fd-simplify** to a **fresh subagent** when supported (separate
   from `fd-verify` and `fd-review`), scoped to changed hunks plus symbols/files
   added by the feature within `<feature-start-sha>..HEAD` (excluding off-limits
-  files), applying **engineering-principles** skill #13, #14, and hygiene
-  cleanup.
+  files). It only posts suggestions (skill #13, #14, hygiene); you apply them.
 
 #### 3c. Verify (`fd-verify`)
 - Delegate **fd-verify** to a **fresh verifier subagent** when supported
   (source-read-only, separate from `fd-simplify` and `fd-review`, with command
   and browser execution) on the Phase 2 Verification Plan, `Live-Verified`
-  units, and any saved 3a "Before" paths. Route any `Failed` checks or design
-  flaws through [references/transitions.md](./references/transitions.md).
+  units, and any saved 3a "Before" paths; it posts its ledger on the PR. Route
+  `Failed` checks or design flaws per [references/transitions.md](./references/transitions.md).
 
 #### 3d. Adversarial Self-Review (`fd-review`)
 - Delegate **fd-review** to a **fresh read-only subagent** (separate from
   `fd-simplify` and `fd-verify`) on `<feature-start-sha>..HEAD` plus feature
-  paths (excluding off-limits files). Route any `Must Fix` findings through
-  [references/transitions.md](./references/transitions.md).
+  paths (excluding off-limits files); it posts inline PR findings. Route
+  `Must Fix` findings per [references/transitions.md](./references/transitions.md).
 - **STOP at Checkpoint 3** per
   [references/checkpoints.md](./references/checkpoints.md) before shipping.
 
 ### Phase 4: Ship
 - Follow the **fd-ship** skill (strictly **read-only for source code**): run
-  the hygiene gate, consolidate local WIP commits, package Phase 3 visual
-  proof, then push and open a PR (local handoff only if the user declined a PR
-  or the push fails). On hygiene leftovers, stop
-  and route back per [references/transitions.md](./references/transitions.md).
+  the hygiene gate, package visual proof, and finalize the PR without
+  rewriting pushed history. On hygiene leftovers, stop and route back per
+  [references/transitions.md](./references/transitions.md).
 
 ## Mode Overrides
 
