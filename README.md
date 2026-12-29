@@ -119,6 +119,7 @@ sam-skills/
     │   ├── SKILL.md
     │   └── references/
     │       ├── checkpoints.md
+    │       ├── pr-review-loop.md
     │       └── transitions.md
     ├── fd-investigate/SKILL.md
     ├── fd-design/SKILL.md

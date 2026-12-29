@@ -130,17 +130,45 @@ class TestBlenderAudit(unittest.TestCase):
         report = blender_audit.evaluate_gate(m, 90, max_vram_mb=48.0, max_texture_dim=2048)
         self.assertFalse(report["ok"])
         err_text = "\n".join(report["errors"])
-        self.assertIn("Missing external texture files", err_text)
+        self.assertIn("Missing or unpacked/unloaded texture images", err_text)
         self.assertIn("exceeds budget 48.00 MB", err_text)
         self.assertIn("4096px exceeds budget 2048px", err_text)
         self.assertTrue(any("Cycles procedural nodes" in w for w in report["warnings"]))
 
-    def test_blender_cli_arg_parsing_after_double_dash(self) -> None:
+    def test_default_exclusions_and_unbaked_mix_nodes(self) -> None:
+        self.assertIn("COL_Collision", blender_audit.default_excluded_collections(30))
+        self.assertIn("COL_Collision", blender_audit.default_excluded_collections(60))
+        self.assertNotIn("COL_Blockout", blender_audit.default_excluded_collections(30))
+        self.assertIn("COL_Blockout", blender_audit.default_excluded_collections(60))
+        self.assertIn("COL_Collision", blender_render.default_excluded_collections(clay=True))
+        self.assertIn("COL_Collision", blender_render.default_excluded_collections(clay=False))
+        self.assertIn("MIX", blender_audit.UNBAKED_CYCLES_NODES)
+        self.assertIn("MIX_RGB", blender_audit.UNBAKED_CYCLES_NODES)
+
+    def test_blender_cli_arg_parsing_after_double_dash_and_validation(self) -> None:
         args = blender_audit.parse_cli_args(
-            ["--background", "asset.blend", "--", "--gate", "60", "--max-triangles", "12000"]
+            [
+                "--background",
+                "asset.blend",
+                "--",
+                "--gate",
+                "60",
+                "--max-triangles",
+                "12000",
+                "--expected-size",
+                "0.2,0.3,0.4",
+            ]
         )
         self.assertEqual(args.gate, 60)
         self.assertEqual(args.max_triangles, 12000)
+        self.assertEqual(args.expected_size, (0.2, 0.3, 0.4))
+
+        import contextlib
+        import io
+
+        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as ctx:
+            blender_audit.parse_cli_args(["--gate", "30", "--expected-size", "bad,size"])
+        self.assertEqual(ctx.exception.code, 2)
 
 
 class TestBlenderRenderFraming(unittest.TestCase):

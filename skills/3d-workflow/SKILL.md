@@ -125,7 +125,10 @@ for backtrack paths.
 
 ### Phase 6: Ship / Handoff
 - **Inside a git software repository**: Follow the **fd-ship** skill (read-only
-  hygiene gate, atomic commits, visual proof handoff, PR). Keep temp multi-view
+  hygiene gate, consolidating unpushed local commits or keeping an already-open
+  PR intact for squash-merge, visual proof handoff, and opening/finalizing the
+  PR). Opening the PR here after Checkpoint 3 avoids pushing intermediate
+  `.blend`/`.glb` binary revisions during fix loops. Keep temp multi-view
   renders and concept scratch PNGs out of git unless explicitly requested. If
   this 3D work is part of a broader app feature with non-3D code changes, run
   **fd-review** on the non-3D feature diff alongside **3d-review**.

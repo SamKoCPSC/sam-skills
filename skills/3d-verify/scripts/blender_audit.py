@@ -24,9 +24,18 @@ UNBAKED_CYCLES_NODES = {
     "VALTORGB",
     "AMBIENT_OCCLUSION",
     "MIX_SHADER",
+    "MIX",
+    "MIX_RGB",
     "BUMP",
 }
 MIPMAP_FACTOR = 4.0 / 3.0
+
+
+def default_excluded_collections(gate: int) -> set[str]:
+    """Return collections excluded by default for a given gate."""
+    if gate == 30:
+        return {"COL_Reference", "COL_Collision"}
+    return {"COL_Reference", "COL_Blockout", "COL_Collision"}
 
 
 def evaluate_gate(
@@ -190,7 +199,7 @@ def evaluate_gate(
     if gate >= 90:
         missing_textures = metrics.get("missing_texture_files", [])
         if missing_textures:
-            errors.append(f"Missing external texture files: {missing_textures}")
+            errors.append(f"Missing or unpacked/unloaded texture images: {missing_textures}")
 
         vram_mb = float(metrics.get("estimated_vram_mb", 0.0))
         if max_vram_mb is not None and vram_mb > max_vram_mb:
@@ -261,6 +270,8 @@ def _collect_blender_metrics(exclude_collections: set[str]) -> dict[str, Any]:
     for obj in bpy.context.scene.objects:
         if obj.name in excluded_objs:
             continue
+        if obj.type == "MESH" and obj.hide_render:
+            continue
         all_object_names.append(obj.name)
         if obj.type == "MESH" and obj.data:
             mesh_users[obj.data.name] += 1
@@ -269,7 +280,7 @@ def _collect_blender_metrics(exclude_collections: set[str]) -> dict[str, Any]:
     used_images: set[Any] = set()
 
     for obj in bpy.context.scene.objects:
-        if obj.name in excluded_objs or obj.type != "MESH" or not obj.data:
+        if obj.name in excluded_objs or obj.type != "MESH" or not obj.data or obj.hide_render:
             continue
 
         eval_obj = obj.evaluated_get(depsgraph)
@@ -292,8 +303,8 @@ def _collect_blender_metrics(exclude_collections: set[str]) -> dict[str, Any]:
             bm.free()
             eval_obj.to_mesh_clear()
 
-        for corner in obj.bound_box:
-            world_c = obj.matrix_world @ Vector(corner)
+        for corner in eval_obj.bound_box:
+            world_c = eval_obj.matrix_world @ Vector(corner)
             min_pt.x = min(min_pt.x, world_c.x)
             min_pt.y = min(min_pt.y, world_c.y)
             min_pt.z = min(min_pt.z, world_c.z)
@@ -350,19 +361,32 @@ def _collect_blender_metrics(exclude_collections: set[str]) -> dict[str, Any]:
         if w > 0 and h > 0:
             max_tex_dim = max(max_tex_dim, w, h)
             vram_bytes += w * h * 4.0 * MIPMAP_FACTOR
-        if not img.packed_file and img.filepath:
+        if not img.packed_file and not img.filepath:
+            missing_textures.append(f"{img.name} (unpacked in-memory image — pack or save before export)")
+        elif not img.packed_file and img.filepath:
             abs_path = Path(bpy.path.abspath(img.filepath))
             if not abs_path.exists():
                 missing_textures.append(f"{img.name} ({img.filepath})")
+        elif w <= 0 or h <= 0:
+            missing_textures.append(f"{img.name} (zero-sized/unloaded image)")
 
-    anim_names = {act.name for act in bpy.data.actions}
+    # Only collect animations bound to non-excluded objects (not orphan bpy.data.actions)
+    anim_names: set[str] = set()
     for obj in bpy.context.scene.objects:
         if obj.name in excluded_objs or not obj.animation_data:
             continue
+        if obj.type == "MESH" and obj.hide_render:
+            continue
+        if obj.animation_data.action:
+            anim_names.add(obj.animation_data.action.name)
         for track in obj.animation_data.nla_tracks:
             if track.name:
                 anim_names.add(track.name)
+            for strip in track.strips:
+                if getattr(strip, "action", None):
+                    anim_names.add(strip.action.name)
     animations = sorted(anim_names)
+
     world_bounds_size = (
         [round(max_pt.x - min_pt.x, 4), round(max_pt.y - min_pt.y, 4), round(max_pt.z - min_pt.z, 4)]
         if mesh_objects and math.isfinite(min_pt.x)
@@ -381,11 +405,12 @@ def _collect_blender_metrics(exclude_collections: set[str]) -> dict[str, Any]:
     }
 
 
-def _parse_expected_size(raw: str | None) -> tuple[float, float, float] | None:
-    if not raw:
-        return None
-    parts = [float(p.strip()) for p in raw.split(",")]
-    if len(parts) != 3 or any(p <= 0 for p in parts):
+def _parse_expected_size(raw: str) -> tuple[float, float, float]:
+    try:
+        parts = [float(p.strip()) for p in raw.split(",")]
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError("--expected-size must be three positive numbers: W,D,H") from exc
+    if len(parts) != 3 or any(p <= 0 or not math.isfinite(p) for p in parts):
         raise argparse.ArgumentTypeError("--expected-size must be three positive numbers: W,D,H")
     return (parts[0], parts[1], parts[2])
 
@@ -395,7 +420,12 @@ def parse_cli_args(argv: list[str]) -> argparse.Namespace:
         argv = argv[argv.index("--") + 1 :]
     parser = argparse.ArgumentParser(description="Audit a Blender scene against 30/60/90 gates.")
     parser.add_argument("--gate", type=int, choices=(30, 60, 90), required=True)
-    parser.add_argument("--expected-size", type=str, default=None, help="Expected W,D,H in meters")
+    parser.add_argument(
+        "--expected-size",
+        type=_parse_expected_size,
+        default=None,
+        help="Expected W,D,H in meters",
+    )
     parser.add_argument("--size-tolerance", type=float, default=0.05)
     parser.add_argument("--max-triangles", type=int, default=None)
     parser.add_argument("--max-vram-mb", type=float, default=None)
@@ -410,19 +440,17 @@ def parse_cli_args(argv: list[str]) -> argparse.Namespace:
 
 def main(argv: list[str] | None = None) -> int:
     args = parse_cli_args(sys.argv[1:] if argv is None else argv)
-    expected_size = _parse_expected_size(args.expected_size)
-    if args.exclude_collection is not None:
-        exclude = set(args.exclude_collection)
-    elif args.gate == 30:
-        exclude = {"COL_Reference"}
-    else:
-        exclude = {"COL_Reference", "COL_Blockout"}
+    exclude = (
+        set(args.exclude_collection)
+        if args.exclude_collection is not None
+        else default_excluded_collections(args.gate)
+    )
 
     metrics = _collect_blender_metrics(exclude)
     report = evaluate_gate(
         metrics,
         args.gate,
-        expected_size=expected_size,
+        expected_size=args.expected_size,
         size_tolerance=args.size_tolerance,
         max_triangles=args.max_triangles,
         max_vram_mb=args.max_vram_mb,

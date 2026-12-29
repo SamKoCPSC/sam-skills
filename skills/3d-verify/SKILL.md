@@ -72,14 +72,16 @@ headless Blender):
      [--max-triangles N] [--max-draw-calls N] [--max-mb N] \
      [--max-vram-mb N] [--max-texture-dim N] \
      [--require-node Name ...] [--require-animation Clip ...] \
-     [--allow-extension KHR_draco_mesh_compression ...] \
+     [--no-extensions | --allow-extension KHR_draco_mesh_compression ...] \
      [--output /tmp/3d-verify/glb_audit.json]
    ```
    Reads the actual exported `.glb` binary directly (no Blender or Node needed)
-   to verify non-zero meshes, draw calls, instancing, per-mesh triangle hogs,
-   required nodes/animations, embedded PNG/JPEG/WebP/KTX2 dimensions, estimated
-   uncompressed GPU VRAM, `BLEND`/`doubleSided` flags, and required extensions
-   (plus optional `gltf_validator` if installed).
+   to verify non-zero rendered scene meshes, draw calls, instancing, per-mesh
+   triangle hogs, required nodes/animations, embedded PNG/JPEG/WebP/KTX2
+   dimensions (including `data:` URIs), estimated GPU VRAM, `BLEND`/`doubleSided`
+   flags, and required extensions (plus optional `gltf_validator` if installed).
+   *(Both Blender scripts exclude `COL_Reference` and `COL_Collision` by
+   default, plus `COL_Blockout` on non-blockout passes.)*
 
 ## Verification Procedure
 

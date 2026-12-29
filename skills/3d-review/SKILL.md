@@ -44,7 +44,9 @@ Phase 1 concept(s) and challenge wasteful geometry or rendering techniques.
 
 #### Lens 1: Concept Fidelity (Approved Concept vs. Final Result)
 Compare the approved Phase 1 concept image(s) directly against **both** the
-Blender multi-view renders and the live target-viewport screenshots:
+Blender multi-view renders and the live target-viewport screenshots (skip
+concept comparison and note `N/A (existing asset integration)` when invoked via
+Entry Mode 3 on an existing `.glb` with no Phase 1 concept):
 - **Silhouette & proportions**: Verify overall outline, part ratios, and
   asymmetry across front/side/back/top/3/4 views match the concept rather than
   drifting into generic primitives.
@@ -91,12 +93,14 @@ challenge *how* the asset and scene were built:
 
 ### 3. Triage Into Visible Buckets
 Cite concrete `file:line`, audit metric, or render view name for every item:
-- **Must Fix**: Missing or broken defining feature from the approved concept,
-  major proportion/silhouette drift, wrong material class or broken lighting
-  (e.g., black PBR metal in WebGL), budget violation (triangles, draw calls,
-  VRAM, GLB size), `DoubleSide` hiding inverted normals, `BLEND` sorting defect,
-  broken interactive node/clip or loader mismatch, GPU disposal leak, or
-  non-reproducible build script.
+- **Must Fix**: Missing or broken defining feature from the approved concept
+  (when Phase 1 ran), major proportion/silhouette drift, wrong material class or
+  broken lighting (e.g., black PBR metal in WebGL), budget violation
+  (triangles, draw calls, VRAM, GLB size), `DoubleSide` hiding inverted normals,
+  `BLEND` sorting defect, broken interactive node/clip or loader mismatch, GPU
+  disposal leak, Lens 4 hygiene/error-handling defects (such as unexplained
+  error-swallowing handlers or leftover debug logs in render loops), or a
+  non-reproducible `bpy` build script (when authoring/editing in Blender).
 - **Worth Considering**: Subtle palette/lighting/proportion polish, or optional
   geometry/rendering optimizations that are still cleanly within budget, left
   for human judgment at Checkpoint 3.

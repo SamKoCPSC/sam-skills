@@ -13,6 +13,13 @@ from typing import Any
 SUPPORTED_VIEWS = ("front", "back", "right", "left", "top", "hero")
 
 
+def default_excluded_collections(clay: bool) -> set[str]:
+    """Return collections excluded from QA renders by default."""
+    if clay:
+        return {"COL_Reference", "COL_Collision"}
+    return {"COL_Reference", "COL_Blockout", "COL_Collision"}
+
+
 def compute_camera_framing(
     bbox_min: tuple[float, float, float],
     bbox_max: tuple[float, float, float],
@@ -100,7 +107,7 @@ def parse_cli_args(argv: list[str]) -> argparse.Namespace:
     parser.add_argument("--res", type=int, default=768, help="Square resolution in pixels")
     parser.add_argument("--samples", type=int, default=24, help="Cycles CPU sample count")
     parser.add_argument("--clay", action="store_true", help="Override all meshes with neutral clay material")
-    parser.add_argument("--use-scene-lights", action="store_true", help="Keep scene lights instead of studio rig")
+    parser.add_argument("--use-scene-lights", action="store_true", help="Keep scene lights and world HDRI")
     parser.add_argument("--exclude-collection", action="append", default=None)
     return parser.parse_args(argv)
 
@@ -113,7 +120,7 @@ def _render_in_blender(args: argparse.Namespace, views: list[str]) -> dict[str, 
     exclude = (
         set(args.exclude_collection)
         if args.exclude_collection is not None
-        else ({"COL_Reference"} if args.clay else {"COL_Reference", "COL_Blockout"})
+        else default_excluded_collections(args.clay)
     )
 
     excluded_objs: set[str] = set()
@@ -123,17 +130,20 @@ def _render_in_blender(args: argparse.Namespace, views: list[str]) -> dict[str, 
             for obj in col.all_objects:
                 excluded_objs.add(obj.name)
 
+    depsgraph = bpy.context.evaluated_depsgraph_get()
     min_pt = Vector((math.inf, math.inf, math.inf))
     max_pt = Vector((-math.inf, -math.inf, -math.inf))
     target_meshes = [
-        o for o in scene.objects if o.type == "MESH" and o.name not in excluded_objs
+        o for o in scene.objects
+        if o.type == "MESH" and o.name not in excluded_objs and not o.hide_render
     ]
     if not target_meshes:
         raise RuntimeError("No renderable mesh objects found outside excluded collections")
 
     for obj in target_meshes:
-        for corner in obj.bound_box:
-            wc = obj.matrix_world @ Vector(corner)
+        eval_obj = obj.evaluated_get(depsgraph)
+        for corner in eval_obj.bound_box:
+            wc = eval_obj.matrix_world @ Vector(corner)
             min_pt.x = min(min_pt.x, wc.x)
             min_pt.y = min(min_pt.y, wc.y)
             min_pt.z = min(min_pt.z, wc.z)
@@ -141,12 +151,13 @@ def _render_in_blender(args: argparse.Namespace, views: list[str]) -> dict[str, 
             max_pt.y = max(max_pt.y, wc.y)
             max_pt.z = max(max_pt.z, wc.z)
 
-    # Configure headless Cycles CPU + safe denoising
+    # Configure headless Cycles CPU + OpenImageDenoise (avoid OPTIX crash on CPU-only VMs)
     scene.render.engine = "CYCLES"
     scene.cycles.device = "CPU"
     scene.cycles.samples = max(4, args.samples)
     scene.cycles.use_adaptive_sampling = True
     try:
+        scene.cycles.denoiser = "OPENIMAGEDENOISE"
         scene.cycles.use_denoising = True
     except Exception:
         scene.cycles.use_denoising = False
@@ -159,7 +170,7 @@ def _render_in_blender(args: argparse.Namespace, views: list[str]) -> dict[str, 
     if args.clay:
         clay = bpy.data.materials.new(name="__QA_Clay__")
         clay.use_nodes = True
-        bsdf = clay.node_tree.nodes.get("Principled BSDF")
+        bsdf = next((n for n in clay.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None)
         if bsdf:
             bsdf.inputs["Base Color"].default_value = (0.62, 0.62, 0.64, 1.0)
             bsdf.inputs["Roughness"].default_value = 0.55
@@ -167,6 +178,10 @@ def _render_in_blender(args: argparse.Namespace, views: list[str]) -> dict[str, 
 
     has_lights = any(o.type == "LIGHT" and not o.hide_render for o in scene.objects)
     if not args.use_scene_lights or not has_lights:
+        # Hide existing scene lights so the QA studio rig does not double-light the render
+        for obj in scene.objects:
+            if obj.type == "LIGHT":
+                obj.hide_render = True
         center = (min_pt + max_pt) * 0.5
         radius = max((max_pt - min_pt).length * 0.5, 0.25)
         light_specs = [
@@ -184,15 +199,15 @@ def _render_in_blender(args: argparse.Namespace, views: list[str]) -> dict[str, 
             lobj.rotation_euler = direction.to_track_quat("-Z", "Y").to_euler()
             scene.collection.objects.link(lobj)
 
-    created_world = scene.world is None
-    if created_world:
-        scene.world = bpy.data.worlds.new("__QA_World__")
-    if created_world or not args.use_scene_lights:
-        scene.world.use_nodes = True
-        bg = scene.world.node_tree.nodes.get("Background")
+    if not args.use_scene_lights or scene.world is None:
+        # Assign a clean QA world so linked HDRIs on the existing world are overridden cleanly
+        qa_world = bpy.data.worlds.new("__QA_World__")
+        qa_world.use_nodes = True
+        bg = next((n for n in qa_world.node_tree.nodes if n.type == "BACKGROUND"), None)
         if bg:
             bg.inputs["Color"].default_value = (0.14, 0.15, 0.17, 1.0)
             bg.inputs["Strength"].default_value = 0.7
+        scene.world = qa_world
 
     cam_data = bpy.data.cameras.new("__QA_Camera__")
     cam_obj = bpy.data.objects.new("__QA_Camera__", cam_data)

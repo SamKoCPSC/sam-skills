@@ -4,11 +4,14 @@
 from __future__ import annotations
 
 import argparse
+import base64
+import binascii
 import json
 import shutil
 import struct
 import subprocess
 import sys
+import urllib.parse
 from collections import defaultdict
 from pathlib import Path
 from typing import Any
@@ -118,6 +121,26 @@ def parse_image_dimensions(img: bytes) -> tuple[int, int, str] | None:
     return None
 
 
+def _is_ktx2_gpu_compressed(img: bytes) -> bool:
+    """Return True for Basis Universal / undefined-VkFormat KTX2 textures (vkFormat == 0)."""
+    if len(img) >= 16 and img[:12] == KTX2_MAGIC:
+        vk_format = struct.unpack("<I", img[12:16])[0]
+        return vk_format == 0
+    return False
+
+
+def _decode_data_uri(uri: str) -> bytes | None:
+    if "," not in uri:
+        return None
+    header, payload = uri.split(",", 1)
+    try:
+        if ";base64" in header.lower():
+            return base64.b64decode(payload, validate=False)
+        return urllib.parse.unquote_to_bytes(payload)
+    except (ValueError, binascii.Error):
+        return None
+
+
 def _primitive_triangle_count(
     prim: dict[str, Any], accessors: list[dict[str, Any]]
 ) -> tuple[int, bool]:
@@ -191,6 +214,16 @@ def _active_scene_nodes(gltf: dict[str, Any]) -> list[int]:
     return visited
 
 
+def _animated_node_indices(animations: list[dict[str, Any]]) -> set[int]:
+    targeted: set[int] = set()
+    for anim in animations:
+        for channel in anim.get("channels", []):
+            target = channel.get("target")
+            if isinstance(target, dict) and isinstance(target.get("node"), int):
+                targeted.add(target["node"])
+    return targeted
+
+
 def audit_glb_bytes(
     data: bytes,
     *,
@@ -220,6 +253,7 @@ def audit_glb_bytes(
     accessors = gltf.get("accessors", [])
     meshes = gltf.get("meshes", [])
     nodes = gltf.get("nodes", [])
+    scenes = gltf.get("scenes", [])
     materials = gltf.get("materials", [])
     animations = gltf.get("animations", [])
     images = gltf.get("images", [])
@@ -231,19 +265,28 @@ def audit_glb_bytes(
     total_primitives = 0
     draco_unexact = False
     for idx, mesh in enumerate(meshes):
+        mesh_name = mesh.get("name") or f"mesh_{idx}"
         prims = mesh.get("primitives", [])
         total_primitives += len(prims)
         tris = 0
         mat_indices: list[int | None] = []
-        for prim in prims:
+        for p_idx, prim in enumerate(prims):
             p_tris, p_draco = _primitive_triangle_count(prim, accessors)
             tris += p_tris
             draco_unexact = draco_unexact or p_draco
-            mat_indices.append(prim.get("material"))
+            mat_idx = prim.get("material")
+            if mat_idx is not None:
+                if not isinstance(mat_idx, int) or not (0 <= mat_idx < len(materials)):
+                    errors.append(
+                        f"Mesh '{mesh_name}' primitive {p_idx} references out-of-range "
+                        f"material index {mat_idx} (materials count: {len(materials)})"
+                    )
+                    mat_idx = None
+            mat_indices.append(mat_idx)
         mesh_stats.append(
             {
                 "index": idx,
-                "name": mesh.get("name") or f"mesh_{idx}",
+                "name": mesh_name,
                 "primitives": len(prims),
                 "triangles": tris,
                 "materials": mat_indices,
@@ -251,6 +294,9 @@ def audit_glb_bytes(
         )
 
     active_nodes = _active_scene_nodes(gltf)
+    animated_nodes = _animated_node_indices(animations)
+    required_node_set = set(require_nodes or [])
+
     mesh_node_refs: dict[int, int] = defaultdict(int)
     draw_calls = 0
     scene_triangles = 0
@@ -268,15 +314,21 @@ def audit_glb_bytes(
             mesh_node_refs[mesh_idx] += 1
             draw_calls += ms["primitives"]
             scene_triangles += ms["triangles"] * instances
-            if not is_gpu_instanced:
+            is_interactive_or_animated = (
+                node_idx in animated_nodes or node.get("name") in required_node_set
+            )
+            if not is_gpu_instanced and not is_interactive_or_animated:
                 for mat_idx in ms["materials"]:
-                    if isinstance(mat_idx, int):
+                    if isinstance(mat_idx, int) and 0 <= mat_idx < len(materials):
                         uninstanced_material_draws[mat_idx] += 1
 
-    # Fallback if meshes exist without scene node references (still count unique meshes)
     unique_mesh_triangles = sum(m["triangles"] for m in mesh_stats)
-    effective_triangles = scene_triangles if active_nodes and draw_calls > 0 else unique_mesh_triangles
-    effective_draw_calls = draw_calls if draw_calls > 0 else total_primitives
+    if scenes:
+        effective_triangles = scene_triangles
+        effective_draw_calls = draw_calls
+    else:
+        effective_triangles = scene_triangles if draw_calls > 0 else unique_mesh_triangles
+        effective_draw_calls = draw_calls if draw_calls > 0 else total_primitives
     shared_mesh_reuses = sum(max(0, cnt - 1) for cnt in mesh_node_refs.values())
 
     # Material audit
@@ -289,9 +341,10 @@ def audit_glb_bytes(
         if mat.get("doubleSided") is True:
             double_sided_materials.append(mat_name)
 
-    # Embedded texture audit & GPU VRAM estimate
+    # Embedded texture audit & GPU VRAM estimate (bufferView and data: URIs)
     texture_reports: list[dict[str, Any]] = []
     external_image_uris: list[str] = []
+    unparsed_images: list[str] = []
     total_vram_bytes = 0.0
     max_found_dim = 0
     for idx, img_def in enumerate(images):
@@ -299,16 +352,30 @@ def audit_glb_bytes(
         mime = img_def.get("mimeType", "unknown")
         bv_idx = img_def.get("bufferView")
         uri = img_def.get("uri")
-        dims = None
+        img_bytes: bytes | None = None
         byte_len = 0
+
         if isinstance(bv_idx, int) and 0 <= bv_idx < len(buffer_views):
             bv = buffer_views[bv_idx]
             start = bv.get("byteOffset", 0)
             byte_len = bv.get("byteLength", 0)
             if 0 <= start and start + byte_len <= len(bin_chunk):
-                dims = parse_image_dimensions(bin_chunk[start : start + byte_len])
-        elif isinstance(uri, str) and uri and not uri.startswith("data:"):
+                img_bytes = bin_chunk[start : start + byte_len]
+        elif isinstance(uri, str) and uri.startswith("data:"):
+            decoded = _decode_data_uri(uri)
+            if decoded is not None:
+                img_bytes = decoded
+                byte_len = len(decoded)
+        elif isinstance(uri, str) and uri:
             external_image_uris.append(f"{img_name} ({uri})")
+
+        dims = parse_image_dimensions(img_bytes) if img_bytes else None
+        if dims is None and not (isinstance(uri, str) and uri and not uri.startswith("data:")):
+            unparsed_images.append(img_name)
+
+        gpu_compressed = False
+        if dims and dims[2] == "ktx2" and img_bytes:
+            gpu_compressed = _is_ktx2_gpu_compressed(img_bytes)
 
         entry: dict[str, Any] = {
             "name": img_name,
@@ -316,12 +383,12 @@ def audit_glb_bytes(
             "bytes": byte_len,
             "width": dims[0] if dims else None,
             "height": dims[1] if dims else None,
-            "gpu_compressed": (dims[2] == "ktx2") if dims else (mime == "image/ktx2"),
+            "gpu_compressed": gpu_compressed,
         }
         if dims:
-            w, h, fmt = dims
+            w, h, _fmt = dims
             max_found_dim = max(max_found_dim, w, h)
-            bpp = 1.0 if fmt == "ktx2" else 4.0
+            bpp = 1.0 if gpu_compressed else 4.0
             vram = w * h * bpp * MIPMAP_FACTOR
             total_vram_bytes += vram
             entry["estimated_vram_mb"] = round(vram / (1024 * 1024), 2)
@@ -335,6 +402,10 @@ def audit_glb_bytes(
     # Blocking checks
     if not meshes or total_primitives == 0:
         errors.append("Exported GLB contains zero mesh primitives (possible empty-selection export)")
+    elif scenes and draw_calls == 0:
+        errors.append(
+            "Active scene contains zero rendered mesh nodes (meshes exist only as unattached orphans)"
+        )
 
     if require_nodes:
         node_set = set(node_names)
@@ -355,6 +426,11 @@ def audit_glb_bytes(
             errors.append(
                 f"GLB requires extensions not configured in target loader: {disallowed}"
             )
+    elif ext_required:
+        warnings.append(
+            f"GLB requires extensions {ext_required} (pass --allow-extension or --no-extensions "
+            "to verify target loader support)"
+        )
 
     if max_triangles is not None and effective_triangles > max_triangles:
         errors.append(
@@ -392,20 +468,23 @@ def audit_glb_bytes(
         warnings.append(
             f"Found texture at {max_found_dim}px (>2048px); verify GPU VRAM budget on web/mobile"
         )
-
     if external_image_uris:
         warnings.append(
             f"GLB references external URI textures instead of embedded buffers: {external_image_uris}"
+        )
+    if unparsed_images:
+        warnings.append(
+            f"Could not parse dimensions for embedded image(s) (excluded from VRAM/dim budgets): {unparsed_images}"
         )
 
     unjoined_material_clusters = {
         (materials[m_idx].get("name") or f"material_{m_idx}"): cnt
         for m_idx, cnt in uninstanced_material_draws.items()
-        if cnt >= 4
+        if cnt >= 4 and 0 <= m_idx < len(materials)
     }
     if unjoined_material_clusters:
         warnings.append(
-            "Multiple separate draw calls share the same material without GPU instancing "
+            "Multiple separate static draw calls share the same material without GPU instancing "
             f"(consider joining static parts or InstancedMesh): {unjoined_material_clusters}"
         )
 
@@ -483,7 +562,12 @@ def build_arg_parser() -> argparse.ArgumentParser:
         "--allow-extension",
         action="append",
         default=None,
-        help="Allowed extensionsRequired entry (pass --allow-extension '' to forbid all extensions)",
+        help="Allowed extensionsRequired entry (repeatable)",
+    )
+    parser.add_argument(
+        "--no-extensions",
+        action="store_true",
+        help="Fail if the GLB declares any extensionsRequired",
     )
     parser.add_argument("--run-external", action="store_true", help="Run gltf_validator if installed")
     parser.add_argument("--output", type=Path, default=None, help="Optional JSON output path")
@@ -498,7 +582,9 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
     allow_ext: list[str] | None = None
-    if args.allow_extension is not None:
+    if args.no_extensions:
+        allow_ext = []
+    elif args.allow_extension is not None:
         allow_ext = [ext for ext in args.allow_extension if ext]
 
     report = audit_glb_bytes(

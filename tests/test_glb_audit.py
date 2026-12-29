@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import importlib.util
 import json
 import struct
@@ -68,8 +69,8 @@ def make_webp_vp8l(width: int, height: int) -> bytes:
     return b"RIFF" + struct.pack("<I", len(body)) + body
 
 
-def make_ktx2(width: int, height: int) -> bytes:
-    header_rest = struct.pack("<IIIIII", 0, 1, width, height, 0, 1)
+def make_ktx2(width: int, height: int, vk_format: int = 0) -> bytes:
+    header_rest = struct.pack("<IIIIII", vk_format, 1, width, height, 0, 1)
     return glb_audit.KTX2_MAGIC + header_rest
 
 
@@ -127,10 +128,25 @@ class TestGlbAudit(unittest.TestCase):
         self.assertFalse(report["ok"])
         self.assertTrue(any("zero mesh primitives" in err for err in report["errors"]))
 
+    def test_orphan_meshes_unattached_to_scene_fail(self) -> None:
+        gltf = base_gltf(tri_count=100)
+        gltf["scenes"] = [{"nodes": []}]
+        report = glb_audit.audit_glb_bytes(build_glb(gltf))
+        self.assertFalse(report["ok"])
+        self.assertTrue(any("zero rendered mesh nodes" in err for err in report["errors"]))
+
+    def test_out_of_range_material_index_fails_without_crashing(self) -> None:
+        gltf = base_gltf(tri_count=10)
+        gltf["meshes"][0]["primitives"][0]["material"] = 99
+        gltf["nodes"] = [{"name": f"Part_{i}", "mesh": 0} for i in range(5)]
+        gltf["scenes"] = [{"nodes": list(range(5))}]
+        report = glb_audit.audit_glb_bytes(build_glb(gltf))
+        self.assertFalse(report["ok"])
+        self.assertTrue(any("out-of-range material index 99" in err for err in report["errors"]))
+
     def test_malformed_glb_fails_cleanly(self) -> None:
         self.assertFalse(glb_audit.audit_glb_bytes(b"short")["ok"])
         self.assertFalse(glb_audit.audit_glb_bytes(b"NOPE" + b"\x00" * 20)["ok"])
-        # Valid magic/version 2, but truncated length
         truncated = struct.pack("<4sII", b"glTF", 2, 500) + b"\x00" * 8
         report = glb_audit.audit_glb_bytes(truncated)
         self.assertFalse(report["ok"])
@@ -144,23 +160,49 @@ class TestGlbAudit(unittest.TestCase):
         self.assertEqual(glb_audit.parse_image_dimensions(make_webp_vp8l(300, 200)), (300, 200, "webp"))
         self.assertEqual(glb_audit.parse_image_dimensions(make_ktx2(2048, 2048)), (2048, 2048, "ktx2"))
 
-        ktx2 = make_ktx2(2048, 2048)
+        ktx2_basis = make_ktx2(2048, 2048, vk_format=0)
+        ktx2_raw = make_ktx2(1024, 1024, vk_format=37)
         gltf = base_gltf(tri_count=100)
-        gltf["bufferViews"] = [{"buffer": 0, "byteOffset": 0, "byteLength": len(ktx2)}]
+        gltf["bufferViews"] = [
+            {"buffer": 0, "byteOffset": 0, "byteLength": len(ktx2_basis)},
+            {"buffer": 0, "byteOffset": len(ktx2_basis), "byteLength": len(ktx2_raw)},
+        ]
         gltf["images"] = [
-            {"name": "AlbedoKTX", "mimeType": "image/ktx2", "bufferView": 0},
+            {"name": "AlbedoBasis", "mimeType": "image/ktx2", "bufferView": 0},
+            {"name": "AlbedoRawKTX", "mimeType": "image/ktx2", "bufferView": 1},
             {"name": "StrayExternal", "uri": "../textures/external.png"},
         ]
-        report = glb_audit.audit_glb_bytes(build_glb(gltf, ktx2))
+        report = glb_audit.audit_glb_bytes(build_glb(gltf, ktx2_basis + ktx2_raw))
         self.assertTrue(report["ok"])
         self.assertTrue(report["metrics"]["textures"][0]["gpu_compressed"])
-        # 2048 * 2048 * 1 * (4/3) / 1MiB = 5.33 MB (1/4 of uncompressed RGBA8)
-        self.assertAlmostEqual(report["metrics"]["estimated_gpu_vram_mb"], 5.33, places=2)
+        self.assertFalse(report["metrics"]["textures"][1]["gpu_compressed"])
+        # Basis 2048^2 * 1 * 4/3 = 5.33 MB + Raw KTX2 1024^2 * 4 * 4/3 = 5.33 MB -> 10.67 MB
+        self.assertAlmostEqual(report["metrics"]["estimated_gpu_vram_mb"], 10.67, places=2)
         self.assertTrue(any("external URI" in w for w in report["warnings"]))
+
+    def test_data_uri_image_counts_toward_vram_and_unparsed_warns(self) -> None:
+        png_b64 = base64.b64encode(make_png(4096, 4096)).decode("ascii")
+        corrupt = b"not-a-valid-image-header"
+        gltf = base_gltf(tri_count=100)
+        gltf["bufferViews"] = [{"buffer": 0, "byteOffset": 0, "byteLength": len(corrupt)}]
+        gltf["images"] = [
+            {"name": "Inline4K", "mimeType": "image/png", "uri": f"data:image/png;base64,{png_b64}"},
+            {"name": "CorruptImg", "mimeType": "image/png", "bufferView": 0},
+        ]
+        report = glb_audit.audit_glb_bytes(build_glb(gltf, corrupt), max_texture_dim=2048, max_vram_mb=48.0)
+        self.assertFalse(report["ok"])
+        self.assertEqual(report["metrics"]["max_texture_dim"], 4096)
+        self.assertGreater(report["metrics"]["estimated_gpu_vram_mb"], 80.0)
+        self.assertTrue(any("Could not parse dimensions" in w for w in report["warnings"]))
 
     def test_contract_and_extension_violations_fail(self) -> None:
         gltf = base_gltf(tri_count=20000)
         gltf["extensionsRequired"] = ["KHR_draco_mesh_compression"]
+        # Omitting allow_extensions warns instead of staying silent
+        warn_report = glb_audit.audit_glb_bytes(build_glb(gltf))
+        self.assertTrue(warn_report["ok"])
+        self.assertTrue(any("KHR_draco_mesh_compression" in w for w in warn_report["warnings"]))
+
         report = glb_audit.audit_glb_bytes(
             build_glb(gltf),
             max_triangles=10000,
@@ -177,7 +219,6 @@ class TestGlbAudit(unittest.TestCase):
 
     def test_gpu_instancing_and_efficiency_warnings(self) -> None:
         gltf = base_gltf(tri_count=50)
-        # Add an instanced node (10 instances, 1 draw call)
         gltf["accessors"].append({"count": 10, "type": "VEC3", "componentType": 5126})
         gltf["nodes"] = [
             {
@@ -196,20 +237,30 @@ class TestGlbAudit(unittest.TestCase):
         self.assertEqual(report["metrics"]["double_sided_materials"], ["GlassCover"])
         self.assertGreaterEqual(len(report["warnings"]), 2)
 
-    def test_unjoined_same_material_cluster_warns(self) -> None:
+    def test_unjoined_same_material_cluster_warns_static_but_skips_animated_and_required(self) -> None:
         gltf = base_gltf(tri_count=10)
         gltf["nodes"] = [{"name": f"Part_{i}", "mesh": 0} for i in range(5)]
         gltf["scenes"] = [{"nodes": list(range(5))}]
-        report = glb_audit.audit_glb_bytes(build_glb(gltf), max_draw_calls=10)
-        self.assertTrue(report["ok"])
-        self.assertEqual(report["metrics"]["estimated_draw_calls"], 5)
-        self.assertTrue(any("share the same material" in w for w in report["warnings"]))
+        static_report = glb_audit.audit_glb_bytes(build_glb(gltf), max_draw_calls=10)
+        self.assertTrue(static_report["ok"])
+        self.assertTrue(any("share the same material" in w for w in static_report["warnings"]))
 
-    def test_cli_exit_codes_and_json_output(self) -> None:
+        # Mark 2 nodes animated and 2 required interactive -> only 1 static draw remains
+        gltf["animations"] = [
+            {"name": "MoveParts", "channels": [{"target": {"node": 0}}, {"target": {"node": 1}}]}
+        ]
+        interactive_report = glb_audit.audit_glb_bytes(
+            build_glb(gltf), max_draw_calls=10, require_nodes=["Part_2", "Part_3"]
+        )
+        self.assertTrue(interactive_report["ok"])
+        self.assertFalse(any("share the same material" in w for w in interactive_report["warnings"]))
+
+    def test_cli_exit_codes_no_extensions_and_json_output(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             glb_path = Path(tmp) / "asset.glb"
             out_path = Path(tmp) / "report.json"
-            glb_path.write_bytes(build_glb(base_gltf(tri_count=200)))
+            gltf = base_gltf(tri_count=200)
+            glb_path.write_bytes(build_glb(gltf))
 
             ok_proc = subprocess.run(
                 [
@@ -220,6 +271,7 @@ class TestGlbAudit(unittest.TestCase):
                     "500",
                     "--require-node",
                     "Hero_Body",
+                    "--no-extensions",
                     "--output",
                     str(out_path),
                 ],
@@ -231,8 +283,12 @@ class TestGlbAudit(unittest.TestCase):
             saved = json.loads(out_path.read_text(encoding="utf-8"))
             self.assertTrue(saved["ok"])
 
+            # Now write a GLB requiring Draco and verify --no-extensions rejects it
+            draco_path = Path(tmp) / "draco.glb"
+            gltf["extensionsRequired"] = ["KHR_draco_mesh_compression"]
+            draco_path.write_bytes(build_glb(gltf))
             fail_proc = subprocess.run(
-                [sys.executable, str(GLB_AUDIT_PATH), str(glb_path), "--max-triangles", "50"],
+                [sys.executable, str(GLB_AUDIT_PATH), str(draco_path), "--no-extensions"],
                 capture_output=True,
                 text=True,
                 check=False,

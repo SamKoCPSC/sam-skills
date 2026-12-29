@@ -49,13 +49,16 @@ COL_Asset
 ├── COL_Rig         # Armatures and interactive Empty anchors
 └── COL_Collision   # Simplified proxy colliders (only if target requires them)
 ```
-- **Real-world scale**: `1 Blender unit = 1 meter`. Never model at arbitrary
-  scale and fix it later.
+- **Real-world scale & orientation**: `1 Blender unit = 1 meter`, with the
+  asset's **front facing `-Y`** (so `blender_render_views.py --views front`
+  frames the front and glTF export aligns `+Z` forward automatically). Never
+  model at arbitrary scale and fix it later.
 - **Explicit pivots**: Place each object's origin intentionally (bottom-center
   for grounded props, exact rotation axis for doors, knobs, or wheels).
-- **Modifier stack order** (bottom to top, kept non-destructive until export
-  prep): `Mirror -> Array -> Solidify -> Boolean -> Bevel -> Weighted Normal ->
-  Subdivision`.
+- **Modifier stack order** (evaluated **top to bottom**, kept non-destructive
+  until export prep): `Mirror -> Array -> Solidify -> Boolean -> Bevel ->
+  Subdivision -> Weighted Normal` (keep `Weighted Normal` last because
+  `Subdivision` wipes custom split normals generated earlier).
 
 ## Phase 2: 30% Blockout Pass
 
@@ -84,9 +87,10 @@ Build fast, low-complexity geometry matching the approved Phase 1 concept:
 - **Geometry vs. texture detail**: Bake micro-detail (vents, grooves, knurling,
   fabric grain) into normal/roughness maps rather than modeling thousands of
   tiny triangles for web/mobile targets.
-- **Single-sided closed meshes**: Keep `backface_culling` / single-sided
-  materials on closed solids; fix inverted normals instead of enabling
-  `doubleSided`.
+- **Single-sided closed meshes**: Blender's `mat.use_backface_culling` defaults
+  to `False` (which exports `doubleSided: true`). Explicitly set
+  `mat.use_backface_culling = True` on closed solids and fix inverted normals
+  instead of relying on double-sided rendering.
 
 ### UVs, glTF-Safe PBR Materials & Animation
 - **UVs**: Unwrap cleanly with consistent texel density, minimal stretch, and
