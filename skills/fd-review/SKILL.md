@@ -20,13 +20,18 @@ visible so the user can trust the review.
   pass. Report findings first.
 - **Beat confirmation bias**: When your harness supports subagents, delegate
   the review to a **fresh read-only subagent** — separate from any
-  **fd-simplify** or **fd-verify** subagent so both the code and the
-  simplifier's edits receive an independent audit — given only: (1) restated
+  **fd-simplify** or **fd-verify** subagent so both the code and the applied
+  simplify suggestions receive an independent audit — given only: (1) restated
   intent, (2) approved design spec if any, and (3) the scoped diff (never the
   author's rationalizations). In a single context, cold-read the scoped diff
   directly rather than relying on memory.
 - **No fabricated nitpicks**: "No `Must Fix` findings" is a valid result. Do
   not invent filler complaints to look thorough.
+- **Post on the PR when one is open**: Post the report as one signed review
+  (`event: COMMENT`, per the **feature-dev** skill's PR review loop reference):
+  each `Must Fix` and `Worth Considering` finding as an inline comment that
+  starts with its bucket in bold, and dismissed or out-of-diff findings in the
+  review body. Without a PR, return the same report.
 
 ## Review Procedure
 
@@ -37,9 +42,13 @@ visible so the user can trust the review.
   unrelated user work is never flagged or modified. Fall back to merge-base
   with the base branch plus uncommitted/untracked files (or files/PR named by
   the user) only when invoked standalone without a recorded start commit.
+  On a PR, also audit how **fd-simplify** suggestions were applied or declined
+  and resolve those threads once satisfied.
 - **Scoped re-review**: When auditing follow-up fixes applied after a prior
   review's `Must Fix` findings, scope to the fix diff plus its direct callers
-  and tests to confirm the root cause is solved without new regressions.
+  and tests to confirm the root cause is solved without new regressions. On a
+  PR, read the implementor's reply on each of your threads: resolve it when
+  the fix or rationale holds up, otherwise reply and leave it open.
 - State the intended behavior in 2–3 plain sentences before judging the code.
 
 ### 2. Audit Five Mandatory Lenses
@@ -119,4 +128,6 @@ exactly one bucket:
 ### Dismissed
 - <count> candidate(s) examined and ruled out:
   - <candidate> — <one-line reason dismissed>
+
+— fd-review (agent)
 ```
