@@ -61,7 +61,15 @@ visible so the user can trust the review.
 - Challenge every new file, abstraction, helper, parameter, and config flag
   against **engineering-principles** skill #2 and #3: does it earn its place
   right now, or can it be simplified or deleted?
-- Flag one-caller wrappers, duplicated state, dead code, and unrelated edits.
+- Flag one-caller wrappers, duplicated state, dead code, unrelated edits,
+  unnecessary or unsafe type casts (`as any`, redundant assertions), and
+  `try/catch` blocks that silently swallow errors (excluding intentional
+  best-effort fallbacks — such as telemetry, storage probes, or cleanup — that
+  are logged or explained by a comment) or rethrow without adding context when
+  no broader handler would otherwise catch the error.
+- Check newly added or edited user-facing copy (toasts, notifications, error
+  messages, descriptions, CLI output), logs, and touched docs against
+  **engineering-principles** skill #14.
 
 #### Lens 4: Test Quality
 - Verify tests assert **observable behavior** rather than mocked internals.
@@ -80,13 +88,17 @@ Every finding must cite `file:line`, explain concrete impact, and belong to
 exactly one bucket:
 
 - **Must Fix**: Proven or high-confidence bug, security/auth flaw, regression,
-  broken contract, missing required behavior, clear scope/bloat violation, or
-  Lens 5 hygiene leftovers (debug logs, commented-out code, unused imports,
-  stray scratch/unintended files, or clear **engineering-principles** skill #13
-  violations — especially during scoped re-reviews where **fd-simplify** did
-  not re-run).
-- **Worth Considering**: Real tradeoff, maintainability improvement, or
-  non-blocking edge case for human judgment.
+  broken contract, missing required behavior, an unlogged and unexplained
+  error-swallowing `try/catch` hiding a failure the caller or user needs to
+  know about, an unsafe cast hiding a type defect, a user-facing error that
+  omits safe actionable context or next steps or leaks internal details, clear
+  scope/bloat violation, or Lens 5 hygiene leftovers (debug logs,
+  commented-out code, unused imports, stray scratch/unintended files, or clear
+  **engineering-principles** skill #13 violations — especially during scoped
+  re-reviews where **fd-simplify** did not re-run).
+- **Worth Considering**: Real tradeoff, maintainability improvement,
+  non-blocking edge case, or prose/copy polish per **engineering-principles**
+  skill #14 for human judgment.
 - **Dismissed**: Candidates examined and ruled out, with a one-line reason why.
 
 ## Output Format (Self-Review Report)

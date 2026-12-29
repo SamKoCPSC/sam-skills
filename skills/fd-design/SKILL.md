@@ -26,7 +26,8 @@ testable, and difficult to misuse.
 ## Design Procedure
 
 ### 1. Start From the Caller Inward
-Apply **engineering-principles** skill #4:
+Apply **engineering-principles** skill #4 (and #14 when specifying user-facing
+copy or error messages):
 - **Full-stack / UI**: Define user interaction flow, visible states (loading,
   empty, error, optimistic/confirmed), and URL/navigation behavior first; then
   API request/response/error contracts; then backend logic and schema.

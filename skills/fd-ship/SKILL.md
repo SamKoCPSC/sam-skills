@@ -65,7 +65,7 @@ never inspecting or touching Pre-Flight off-limits files:
 - If the branch is already pushed and shared, keep existing commits intact and
   add clean follow-up commits instead of rewriting history.
 - Add commit bodies only when non-obvious context or tradeoffs help future
-  readers (`git blame`).
+  readers (`git blame`), following **engineering-principles** skill #14.
 
 ### 3. Package Visual Proof (Reuse From `fd-verify`)
 - Reuse the screenshots or video recordings (and before/after pairs) already
@@ -82,7 +82,8 @@ never inspecting or touching Pre-Flight off-limits files:
   needed (ask before rebasing already-pushed shared branches).
 - If opening a Pull Request (and remote/CLI access is available):
   - Push the branch (`git push -u origin <branch>`).
-  - Open the PR (e.g., `gh pr create`) using the template below.
+  - Open the PR (e.g., `gh pr create`) using the template below, writing plain,
+    concrete prose per **engineering-principles** skill #14.
 - If the user prefers not to open a PR yet (or remote push is unavailable),
   leave the branch cleanly committed locally and report the exact branch name,
   commit list, and push command.

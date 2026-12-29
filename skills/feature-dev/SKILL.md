@@ -54,6 +54,7 @@ full rule or decision test:
 | Scanning large areas or reviewing diffs | 11. **Guard the Context Window** |
 | Evaluating tradeoffs or reporting status | 12. **Candor Over Sycophancy** |
 | Balancing diff size, readability, and comments | 13. **Minimal Diff, Clear Code** |
+| Writing user-facing copy, errors, logs, docs, or PR text | 14. **Plain, Concrete Prose** |
 
 ## Pre-Flight
 
@@ -112,7 +113,8 @@ Smart Checkpoint 1 criteria, Checkpoint 2b format, and checkpoint assembly, and
 - Delegate **fd-simplify** to a **fresh subagent** when supported (separate
   from `fd-verify` and `fd-review`), scoped to changed hunks plus symbols/files
   added by the feature within `<feature-start-sha>..HEAD` (excluding off-limits
-  files), applying **engineering-principles** skill #13 and hygiene cleanup.
+  files), applying **engineering-principles** skill #13, #14, and hygiene
+  cleanup.
 
 #### 3c. Verify (`fd-verify`)
 - Delegate **fd-verify** to a **fresh verifier subagent** when supported

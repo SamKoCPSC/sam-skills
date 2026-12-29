@@ -25,8 +25,10 @@ restore points.
    runner misconfiguration. In statically typed languages, add only the minimal
    stub signature needed to compile so the test fails on behavior.
 3. **Minimal Green**: Write the smallest production code that passes the
-   failing test(s). Never weaken assertions, add test-only branches, or mock
-   away the logic under test to force a pass.
+   failing test(s), applying **engineering-principles** skill #14 to authored
+   user-facing copy, error messages, logs, and expected message strings in
+   tests. Never weaken assertions, add test-only branches, or mock away the
+   logic under test to force a pass.
 4. **Refactor while green**: Clean up duplication, naming, or types while
    re-running tests to confirm observable behavior is unchanged.
 5. **Green WIP commit per unit**: After each unit is green and refactored on
